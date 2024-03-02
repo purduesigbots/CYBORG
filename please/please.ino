@@ -56,78 +56,69 @@ struct posture_t {
   float ActVal[6];
 };
 
-int sent = 0;
+static uint8_t count=0;
+static uint8_t i=0;
+
+int bigreset = 0;
 void loop() {
+  delayMicroseconds(100);
 
-  if(sent ==0) {
-    delay(3000);
-    uint8_t msg[8] = "ACTX";
-    uint8_t msg2[8] = "ACTY";
-    static union {
-      float value;
-      uint8_t sendv[4];
-    } new_set;
+  // if there is "ZERO" in the Serial read buffer, send the command Serial2.print("ACT0");
 
-    new_set.value = 1000;
-    strcat(msg, new_set.sendv);
-    strcat(msg2, new_set.sendv);
-    
-
-    for(int i=0; i<8; i++) {
+  if(Serial.available() > 0) {
+    char c = Serial.read();
+    if(c == '0') {
       
-    Serial2.write(msg[i]);
+      Serial.print("Resetting");
+      for(int i=0; i<10; i++) {
+      Serial2.print("ACT0");
+      delay(1);
+      }
+      return;
     }
-    delay(10);
-    for(int i=0; i<8; i++) {
-      
-    Serial2.write(msg2[i]);
-    }
-    sent=1;
-    
-    
   }
-  /*
-  while(Serial2.available() > 0) {
-    uint8_t stuff = Serial2.read();
-    Serial.println(stuff, HEX);
-  }
-  */
 
-  
-  
+  //Serial2.print("ACT0");
+  //delay(10);
+  //return;
+  if(bigreset) {
+    delay(10000);
+    Serial2.print("ACTR");
+
+    while(true) {
+      if(Serial2.available() > 0) {
+        Serial.println(Serial2.read(), HEX);
+      }
+    }
+  }
+
   if(Serial2.available()<=0) {
     return;
   }
-  static uint8_t rec = Serial2.read();
-
-  static uint8_t ch;
   
-  static uint8_t count=0;
-  static uint8_t i=0;
-
-  ch=rec;
+  uint8_t ch = Serial2.read();
+  
   switch(count)
   {
     case 0:
-      //Serial.println("failed 0");
-      if(ch==0x0d)
+      if(ch==0x0d){
         count++;
-      else
+        //Serial.print("\n0!");
+      } else
         count=0;
       break;
     case 1:
-      Serial.println(ch);
       if(ch==0x0a)
       {
         i=0;
         count++;
+        ///Serial.print("-1!");
       }
       else if(ch==0x0d);
       else
         count=0;
       break;
     case 2:
-      //Serial.println("failed 2");
       posture.date[i]=ch;
       i++;
       if(i>=24)
@@ -137,14 +128,13 @@ void loop() {
       }
       break;
     case 3:
-      //Serial.println("failed 3");
-      if(ch==0x0a)
+      if(ch==0x0a){
         count++;
-      else
+        //Serial.print("-2!");
+      } else
         count=0;
       break;
     case 4:
-      Serial.println("update");
       if(ch==0x0d)
       {
         zangle=posture.ActVal[0];
@@ -153,14 +143,6 @@ void loop() {
         pos_x=posture.ActVal[3];
         pos_y=posture.ActVal[4];
         w_z=posture.ActVal[5];
-          Serial.println(
-          " zangle: " + String(zangle) + 
-          " xangle: " + String(xangle) + 
-          " yangle: " + String(yangle) + 
-          " pos_x: " + String(pos_x) + 
-          " pos_y: " + String(pos_y) + 
-          " w_z: " + String(w_z)
-          );
       }
       count=0;
       break;
@@ -169,6 +151,11 @@ void loop() {
     break;
   }
 
+  Serial.print(pos_x);
+  Serial.print(" | ");
+  Serial.print(pos_y);
+  Serial.print(" | ");
+  Serial.println(zangle);
  
 
   return;
