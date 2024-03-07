@@ -8,6 +8,7 @@
 
 #define START_CHAR 'A'
 #define STARTUP_CMD 0x01
+#define MAX_DATA_LEN 16
 
 uint8_t errno = 0;
 uint8_t datalen_verification = 1;
@@ -15,7 +16,7 @@ bool waiting_for_startup = true;
 
 
 typedef struct HandshakeCallback {
-  int (*function)(char* line);
+  void (*function)(char* line);
 } HandshakeCallback_s_t;
 
 typedef struct HandshakeProtocol {
@@ -43,7 +44,6 @@ OdomPose_s_t globalpose = {
 void writeOutStr(String msg) {
   digitalWrite(2, LOW); // transmit mode
   Serial3.print(msg);
-  Serial3.print(END)
   digitalWrite(2, HIGH); // receive mode
 }
 
@@ -121,7 +121,7 @@ HandshakeProtocol_s_t set_datalen_verification_handshake = {
     .function = set_datalen_verification
   },
   .datalen = 1
-};
+}
 
 
 /* 
@@ -133,7 +133,7 @@ HandshakeProtocol_s_t handshakes[] = {
   startuphandshake
 };
 
-handshake_count = 0;
+int handshake_count = 0;
 void setup() {
   // put your setup code here, to run once:
 
@@ -235,13 +235,13 @@ void loop() {
   GET THE START CHARACTER
   */
   char start = waitReadChar();
-  if(start != startchar) return; // if the startchar is not the same as the one we expect, return (so we can wait for the real startchar)
+  if(start != START_CHAR) return; // if the startchar is not the same as the one we expect, return (so we can wait for the real startchar)
 
   
   /*
   FIND THE HANDSHAKE FOR THE COMMAND IF IT EXISTS
   */
-  bool run_cmd = true;
+  //bool run_cmd = true;
   char cmd = waitReadChar();
   if(waiting_for_startup && cmd != STARTUP_CMD) return; // if we are waiting for the startup command, and we get a different command, return
   HandshakeProtocol_s_t* handshake = NULL;
@@ -259,7 +259,7 @@ void loop() {
   */
   uint8_t datalen = datalen_verification ? waitReadChar() : handshake->datalen;
   // validate that the received datalen is the same as the expected datalen
-  if(validate_data_len(datalen, handshake->datalen) != 0) {
+  if(datalen == handshake->datalen) {
     // error
     Serial.println("Error: Encountered RX_INVALID_DATALEN");
     return;
