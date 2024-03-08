@@ -9,6 +9,10 @@
 #define START_CHAR 'A'
 #define STARTUP_CMD 0x01
 #define MAX_DATA_LEN 16
+#define MAX_PARITY_BYTES 2 // equal to MAX_DATA_LEN / 8 rounded up
+
+#define ACK_CODE 0x01
+#define NACK_CODE 0x02
 
 uint8_t errno = 0;
 uint8_t datalen_verification = 1;
@@ -52,6 +56,12 @@ void writeOutChar(uint8_t* msg, int len) {
   for (int i = 0; i < len; i++) {
     Serial3.write(msg[i]);
   }
+  digitalWrite(2, HIGH); // receive mode
+}
+
+void ackornack(uint8_t code) {
+  digitalWrite(2, LOW); // transmit mode
+  Serial3.write(code);
   digitalWrite(2, HIGH); // receive mode
 }
 
@@ -168,6 +178,7 @@ char waitReadChar(int timeout=0, float interval=0.002) {
 
 
 char DATABUFFER[MAX_DATA_LEN];
+char PARITYBUFFER[MAX_PARITY_BYTES];
 void loop() {
   /*
   
@@ -251,7 +262,14 @@ void loop() {
       break;
     }
   }
-  if(handshake == NULL) return; // if we dont have a handshake for this command, return
+  if(handshake == NULL) {
+    // send the NACK byte
+    writeOutChar(NACK_CODE, 1);
+    return; // if we dont have a handshake for this command, return
+  } else {
+    // send the ACK byte
+    writeOutChar(ACK_CODE, 1);
+  }
 
 
   /*
@@ -260,8 +278,12 @@ void loop() {
   uint8_t datalen = datalen_verification ? waitReadChar() : handshake->datalen;
   // validate that the received datalen is the same as the expected datalen
   if(datalen == handshake->datalen) {
-    // error
-    Serial.println("Error: Encountered RX_INVALID_DATALEN");
+    // no error
+    // send the ACK byte
+    writeOutChar(ACK_CODE, 1);
+  } else {
+    // send the NACK byte
+    writeOutChar(NACK_CODE, 1);
     return;
   }
 
@@ -271,6 +293,32 @@ void loop() {
   */
   for(int i = 0; i < datalen; i++) {
     DATABUFFER[i] = waitReadChar();
+  }
+
+  /*
+   Add something for reading n partity bits. the number of bits is equal to the number of data bytes
+   therefore, n_parity_bytes = n_data_bytes / 8 rounded up.
+  */
+  uint8_t n_parity_bytes = (datalen+7)/8;
+  for(int i = 0; i < n_parity_bytes; i++) {
+    PARITYBUFFER[i] = waitReadChar();
+  }
+
+  // perform the parity check. for example, bit 1 of the parity byte is the parity bit for byte 1 of the data
+  for (int i=0; i<datalen; i++) {
+    uint8_t parity = PARITYBUFFER[i/8] << i%8 & 0b10000000;
+    uint8_t data = DATABUFFER[i];
+    uint8_t parity_check = 0;
+    // xor the bits of the data and the parity
+    for(int j=0; j<8; j++) {
+      parity_check ^= data << j & 0b10000000;
+    }
+    parity_check = parity_check ^ parity;
+    if(parity_check != 0) {
+      // send the NACK byte
+      writeOutChar(NACK_CODE, 1);
+      return;
+    }
   }
 
   /*
