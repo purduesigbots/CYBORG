@@ -6,6 +6,7 @@
 #include "pros/serial.hpp"
 #include "pros/adi.hpp"
 #include <unistd.h>
+#include <queue>
 
 #define START_CHAR 'A'
 #define STARTUP_CMD 0x01
@@ -26,7 +27,7 @@ namespace cyborg {
         uint8_t *returnedData; //len = sizeof array / sizeof array[0]
     } Command_t;
 
-    namespace Commands {
+    namespace commands {
         /**
          * 0: Calibrate or init, ex: calibrate odom
          * 1: Set, ex: SET_X, SET_Y...
@@ -37,7 +38,8 @@ namespace cyborg {
             SET_X = 0x11,
             SET_Y = 0x12,
             SET_HEADING = 0x13,
-            GET_
+            GET_POSE = 0x14,
+            GET_RAW = 0x15
         };
         /**
         * : Calibrate or init, ex: calibrate odom
@@ -52,23 +54,43 @@ namespace cyborg {
     };
 
     class Cyborg {
-    public:
-
-//        std::unordered_map<Commands, uint8_t> CmdMap = {
-//                {Commands::CALIBRATE, 0x01},
-//                {Commands::SET_X, 0x11},
-//                {Commands::SET_Y, 0x12}.
-//                { Commands:: }
-//        };
-
-
     private:
         std::unique_ptr<pros::Serial> serial;
-        inline bool checkACK(uint8_t ack) const;
-    public:
-        Cyborg(int serialPort);
+        std::queue<std::shared_ptr<Command_t>> cmdQueue;
+        pros::Mutex mutex;
 
-        void runCommand(Command_t cmd);
+        inline bool checkACK(uint8_t ack) const;
+
+        void runCommand(std::shared_ptr<Command_t> cmd);
+
+    public:
+        explicit Cyborg(int serialPort);
+
+        void task();
+
+        void addCommand(std::shared_ptr<Command_t> cmd);
+    };
+
+    // make command -> add command -> run command -> user buf ptr
+    // auto data = this->parseDatas(cyborg->addCommand(this->makeCommand(enum)));
+
+    class BionicsModule { // modules interface
+    public:
+        static void cyborgInit(std::shared_ptr<Cyborg> cy) {
+            static auto _ = [&cy](){
+                mainCyborg = std::move(cy);
+                return 0;
+            };
+        }
+    protected:
+
+        static std::shared_ptr<Cyborg> mainCyborg;
+
+        BionicsModule() = default;
+
+        virtual void parseDatas(uint8_t *returnedData) = 0;
+
+        [[nodiscard("Catch command ptr with auto.")]] virtual std::shared_ptr<Command_t> makeCommand() = 0;
     };
 } // Cyborg
 
