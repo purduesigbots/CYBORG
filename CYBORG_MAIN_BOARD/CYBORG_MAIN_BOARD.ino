@@ -1,0 +1,91 @@
+// include our pin definitions
+#include "pindefinitions.h"
+#include "comms.h"
+// include WIRE for I2C
+#include <Wire.h>
+
+
+
+void setup() {
+  // setup brain serial
+  BRAIN_SERIAL.begin(115200);
+  pinMode(BRAIN_SERIAL_DIR, OUTPUT);
+
+  // setup odom serial
+  ODOM_SERIAL.begin(115200);
+  pinMode(ENCODER_1_A, INPUT);
+  pinMode(ENCODER_1_B, INPUT);
+  pinMode(ENCODER_2_A, INPUT);
+  pinMode(ENCODER_2_B, INPUT);
+  pinMode(ENCODER_3_A, INPUT);
+  pinMode(ENCODER_3_B, INPUT);
+
+  pinMode(SOLENOID_1, OUTPUT);
+  pinMode(SOLENOID_2, OUTPUT);
+  pinMode(SOLENOID_3, OUTPUT);
+  pinMode(SOLENOID_4, OUTPUT);
+
+  // make a generic UART on pins 14/15
+  GEN_UART1.begin(115200);
+  // make a generic UART on pins 20/21
+  GEN_UART2.begin(115200);
+
+  IMU_COMMS.begin();
+
+  pinMode(LED_1, OUTPUT);
+  pinMode(LED_2, OUTPUT);
+  
+
+}
+
+char waitReadChar(int timeout=0, float interval=2) {
+  double tm = 0;
+  while(BRAIN_SERIAL.available() == 0 && timeout && (interval)*(tm++) < timeout) delayMicroseconds(interval);    // delay 2 micros
+  return BRAIN_SERIAL.read();
+}
+
+void sendChar(char c) {
+  // set the direction to transmit (HIGH)
+  digitalWrite(BRAIN_SERIAL_DIR, HIGH);
+  BRAIN_SERIAL.write(c);
+  // set the direction to receive (LOW)
+  digitalWrite(BRAIN_SERIAL_DIR, LOW);
+}
+
+
+
+uint8_t DATABUFFER[MAX_DATA_LEN];
+
+void loop() {
+
+  char start = waitReadChar();
+  if (start != START_CHAR) return;
+
+
+
+  char cmd = waitReadChar();
+  HandshakeProtocol_s_t *handshake = NULL;
+  for(int i = 0; i < COMMANDS_LEN; i++) {
+    if (commands[i].cmd == cmd) {
+      handshake = &commands[i];
+      break;
+    }
+  }
+  if(handshake == NULL) {
+    sendChar(NACK_INVALID_CMD);
+  };
+
+  uint8_t datalen = handshake->datalen;
+
+  char receivedDatalen = waitReadChar();
+  if (receivedDatalen != datalen) {
+    sendChar(NACK_INVALID_DATALEN);
+  }
+
+
+  for(int i = 0; i < datalen; i++) {
+    DATABUFFER[i] = waitReadChar();
+  }
+
+  handshake->callback.function(DATABUFFER);
+}
