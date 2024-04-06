@@ -41,43 +41,39 @@ void setup() {
 
 char waitReadChar(int timeout=0, float interval=2) {
   double tm = 0;
-  while((BRAIN_SERIAL.available() == 0 && (timeout && (interval)*(tm++) < timeout)) || !timeout) delayMicroseconds(interval);    // delay 2 micros
+  while(BRAIN_SERIAL.available() == 0 && ((timeout && (interval)*(tm++) < timeout) || !timeout)) {
+    delay(1);
+  }
   return BRAIN_SERIAL.read();
 }
 
 void sendChar(char c) {
   // set the direction to transmit (HIGH)
   setMode(MODE_TRANSMIT);
+  //delayMicroseconds(2);
   BRAIN_SERIAL.write(c);
+  BRAIN_SERIAL.flush();
   // set the direction to receive (LOW)
   setMode(MODE_RECEIVE);
+  //delayMicroseconds(1);
 }
+
+
 
 uint8_t DATABUFFER[MAX_DATA_LEN];
 
 void loop() {
-  
-  setMode(MODE_RECEIVE);
-  while(BRAIN_SERIAL.available() < 1) {
-    delay(1);
+
+/*
+  if(BRAIN_SERIAL.available() <= 0) {
+    return;
   }
-  Serial.println(Serial.read(), HEX);
-  return;
-
-
-
-
-
-
-
-
-
-
-  
-  char x = waitReadChar();
-  Serial.println(x);
+  uint8_t ch = BRAIN_SERIAL.read();
+  Serial.println(ch, HEX);
   return;
   
+  */
+  setMode(MODE_RECEIVE);
   Serial.println("WAITING FOR DATA");
   char startr = waitReadChar();
   Serial.print(startr, HEX);
@@ -85,12 +81,10 @@ void loop() {
   if (startr != START_CHAR) return;
   Serial.println("GOOD START BYTE");
 
-
-
   char cmd = waitReadChar();
   char receivedDatalen = waitReadChar();
-  Serial.println(cmd);
-  Serial.println(receivedDatalen);
+  Serial.println(cmd, HEX);
+  Serial.println(receivedDatalen, HEX);
   HandshakeProtocol_s_t *handshake = NULL;
   for(int i = 0; i < COMMANDS_LEN; i++) {
     if (commands[i].cmd == cmd) {
@@ -100,19 +94,27 @@ void loop() {
   }
 
   if(handshake == NULL) {
+    Serial.println("BAD CMD");
     sendChar(NACK_INVALID_CMD);
   } else if (receivedDatalen != handshake->datalen) {
+    
+    Serial.println("BAD LENGTH");
     sendChar(NACK_INVALID_DATALEN);
   } else {
+    
+    Serial.println("GOOD CMD");
     sendChar(ACK_CODE);
   }
+
+
   
 
   Serial.println("----------");
   for(int i = 0; i < handshake->datalen; i++) {
     DATABUFFER[i] = waitReadChar();
-    Serial.println(DATABUFFER[i]);
+    Serial.print(DATABUFFER[i]);
   }
+  Serial.println();
 
   handshake->callback.function(DATABUFFER, handshake->datalen);
 }
