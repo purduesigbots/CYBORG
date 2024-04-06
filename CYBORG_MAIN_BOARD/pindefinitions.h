@@ -1,5 +1,5 @@
 // pins 0/1 are UART with V5 Brain
-
+#pragma once
 #define BRAIN_SERIAL Serial1
 
 // pins 2-6 & 9 are encoder pins A/B

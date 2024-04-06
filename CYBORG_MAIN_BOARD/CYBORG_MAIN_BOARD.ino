@@ -10,6 +10,7 @@ void setup() {
   // setup brain serial
   BRAIN_SERIAL.begin(115200);
   pinMode(BRAIN_SERIAL_DIR, OUTPUT);
+  setMode(MODE_RECEIVE);
 
   // setup odom serial
   ODOM_SERIAL.begin(115200);
@@ -40,32 +41,56 @@ void setup() {
 
 char waitReadChar(int timeout=0, float interval=2) {
   double tm = 0;
-  while(BRAIN_SERIAL.available() == 0 && timeout && (interval)*(tm++) < timeout) delayMicroseconds(interval);    // delay 2 micros
+  while((BRAIN_SERIAL.available() == 0 && (timeout && (interval)*(tm++) < timeout)) || !timeout) delayMicroseconds(interval);    // delay 2 micros
   return BRAIN_SERIAL.read();
 }
 
 void sendChar(char c) {
   // set the direction to transmit (HIGH)
-  digitalWrite(BRAIN_SERIAL_DIR, HIGH);
+  setMode(MODE_TRANSMIT);
   BRAIN_SERIAL.write(c);
   // set the direction to receive (LOW)
-  digitalWrite(BRAIN_SERIAL_DIR, LOW);
+  setMode(MODE_RECEIVE);
 }
-
-
 
 uint8_t DATABUFFER[MAX_DATA_LEN];
 
 void loop() {
+  
+  setMode(MODE_RECEIVE);
+  while(BRAIN_SERIAL.available() < 1) {
+    delay(1);
+  }
+  Serial.println(Serial.read(), HEX);
+  return;
 
-  char start = waitReadChar();
-  if (start != START_CHAR) return;
+
+
+
+
+
+
+
+
+
+  
+  char x = waitReadChar();
+  Serial.println(x);
+  return;
+  
+  Serial.println("WAITING FOR DATA");
+  char startr = waitReadChar();
+  Serial.print(startr, HEX);
+  Serial.println();
+  if (startr != START_CHAR) return;
+  Serial.println("GOOD START BYTE");
 
 
 
   char cmd = waitReadChar();
   char receivedDatalen = waitReadChar();
-
+  Serial.println(cmd);
+  Serial.println(receivedDatalen);
   HandshakeProtocol_s_t *handshake = NULL;
   for(int i = 0; i < COMMANDS_LEN; i++) {
     if (commands[i].cmd == cmd) {
@@ -83,11 +108,11 @@ void loop() {
   }
   
 
-
-  for(int i = 0; i < datalen; i++) {
+  Serial.println("----------");
+  for(int i = 0; i < handshake->datalen; i++) {
     DATABUFFER[i] = waitReadChar();
+    Serial.println(DATABUFFER[i]);
   }
 
-  handshake->callback.function(DATABUFFER);
+  handshake->callback.function(DATABUFFER, handshake->datalen);
 }
-
