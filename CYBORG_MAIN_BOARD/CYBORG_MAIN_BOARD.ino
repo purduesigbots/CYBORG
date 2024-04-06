@@ -64,6 +64,8 @@ void loop() {
 
 
   char cmd = waitReadChar();
+  char receivedDatalen = waitReadChar();
+
   HandshakeProtocol_s_t *handshake = NULL;
   for(int i = 0; i < COMMANDS_LEN; i++) {
     if (commands[i].cmd == cmd) {
@@ -71,16 +73,15 @@ void loop() {
       break;
     }
   }
+
   if(handshake == NULL) {
     sendChar(NACK_INVALID_CMD);
-  };
-
-  uint8_t datalen = handshake->datalen;
-
-  char receivedDatalen = waitReadChar();
-  if (receivedDatalen != datalen) {
+  } else if (receivedDatalen != handshake->datalen) {
     sendChar(NACK_INVALID_DATALEN);
+  } else {
+    sendChar(ACK_CODE);
   }
+  
 
 
   for(int i = 0; i < datalen; i++) {
@@ -89,3 +90,4 @@ void loop() {
 
   handshake->callback.function(DATABUFFER);
 }
+
