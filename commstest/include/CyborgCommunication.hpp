@@ -8,7 +8,7 @@
 #include <unistd.h>
 #include <queue>
 
-#define START_CHAR 'A'
+#define START_CHAR 0x41
 #define STARTUP_CMD 0x01
 #define MAX_DATA_LEN 16
 #define MAX_PARITY_BYTES 2 // equal to MAX_DATA_LEN / 8 rounded up
@@ -22,9 +22,9 @@ namespace cyborg {
         uint8_t start = START_CHAR;
         uint8_t cmd;
         uint8_t dataLen;
-        uint8_t *data;
+        uint8_t* data;
         uint8_t returnedDataLen;
-        uint8_t *returnedData; //len = sizeof array / sizeof array[0]
+        uint8_t* returnedData; //len = sizeof array / sizeof array[0]
     } Command_t;
 
     namespace commands {
@@ -56,19 +56,23 @@ namespace cyborg {
     class Cyborg {
     private:
         std::unique_ptr<pros::Serial> serial;
-        std::queue<std::shared_ptr<Command_t>> cmdQueue;
+        std::queue<Command_t> cmdQueue;
         pros::Mutex mutex;
 
         inline bool checkACK(uint8_t ack) const;
 
-        void runCommand(std::shared_ptr<Command_t> cmd);
+        void runCommand(Command_t &cmd);
 
     public:
+        void send(uint8_t *c);
+
         explicit Cyborg(int serialPort);
 
         void task();
 
-        void addCommand(std::shared_ptr<Command_t> cmd);
+        void addCommand(Command_t &cmd);
+
+        void invertData(uint8_t* data);
     };
 
     // make command -> add command -> run command -> user buf ptr
@@ -77,11 +81,12 @@ namespace cyborg {
     class BionicsModule { // modules interface
     public:
         static void cyborgInit(std::shared_ptr<Cyborg> cy) {
-            static auto _ = [&cy](){
+            static auto _ = [&cy]() {
                 mainCyborg = std::move(cy);
                 return 0;
             };
         }
+
     protected:
 
         static std::shared_ptr<Cyborg> mainCyborg;

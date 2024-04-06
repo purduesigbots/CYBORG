@@ -30,7 +30,7 @@ void setMode(int mode) {
 HandshakeProtocol_s_t commands[COMMANDS_LEN] = {
   {
     0x22, 
-    [=](uint8_t* data, int datalen) {
+    [](uint8_t* data, int datalen) {
       setMode(MODE_TRANSMIT);
       BRAIN_SERIAL.write("hi");
     }, 
