@@ -25,15 +25,21 @@ typedef struct HandshakeProtocol {
 
 void setMode(int mode) {
   digitalWrite(BRAIN_SERIAL_DIR, mode);
+  delayMicroseconds(10);
 }
 
+void callbacktest(uint8_t* data, int datalen) {
+      Serial.println("hi");
+      delay(2);
+      setMode(MODE_TRANSMIT);
+      BRAIN_SERIAL.write("hi");
+      BRAIN_SERIAL.flush();
+      
+}
 HandshakeProtocol_s_t commands[COMMANDS_LEN] = {
   {
     0x22, 
-    [=](uint8_t* data, int datalen) {
-      setMode(MODE_TRANSMIT);
-      BRAIN_SERIAL.write("hi");
-    }, 
-    0
+    &callbacktest, 
+    5
   }
 };
