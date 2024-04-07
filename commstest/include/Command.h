@@ -1,20 +1,65 @@
 #ifndef COMMSTEST_COMMAND_H
 #define COMMSTEST_COMMAND_H
+
 #include "../include/CyborgCommunication.hpp"
 
-static uint8_t testCommandBuffer[2] = {};
-static uint8_t da[6] = "HELLO";
+#define MAKE_CMD(x) (static_cast<uint8_t>(x))
+#define START_CHAR 0x41
+#define STARTUP_CMD 0x01
+#define MAX_DATA_LEN 16
+#define MAX_PARITY_BYTES 2 // equal to MAX_DATA_LEN / 8 rounded up
+
+#define ACK_CODE 0x01
+#define NACK_CODE 0x02
+
+typedef struct Command_t {
+    uint8_t start = START_CHAR;
+    uint8_t cmd;
+    uint8_t dataLen;
+    uint8_t* data;
+    uint8_t returnedDataLen;
+    uint8_t* returnedData; //len = sizeof array / sizeof array[0]
+    ~Command_t() {
+        printf("I die\n");
+    }
 
 
-static cyborg::Command_t TEST_CMD = {
-        .cmd = 0x22,
-        .dataLen = 5,
-        .data = da,
-        .returnedDataLen = 2,
-        .returnedData = testCommandBuffer
+} Command_t;
+
+
+namespace commands {
+    /**
+     * 0: Calibrate or init, ex: calibrate odom
+     * 1: Set, ex: SET_X, SET_Y...
+     * 2: Get, ex: GET_X
+     */
+    enum Command {
+        TEST = 0x99,
+        ODOM_CALIBRATE = 0x01,
+        SET_X = 0x11,
+        SET_Y = 0x12,
+        SET_HEADING = 0x13,
+        GET_POSE = 0x14,
+        GET_RAW = 0x15,
+        IMU_CALIBRATE = 0x31,
+    };
+
+
+    static uint8_t testCommandBuffer[2] = {};
+    static uint8_t testData[6] = "HELLO";
+    static auto TEST_CMD = Command_t{
+            .cmd = Command::TEST,
+            .dataLen = 5,
+            .data = testData,
+            .returnedDataLen = 2,
+            .returnedData = testCommandBuffer
+    };
+
+
+    static std::unordered_map<uint8_t, Command_t&> commandsMap = {
+            {Command::TEST, TEST_CMD},
+    };
 };
-
-
 
 
 #endif //COMMSTEST_COMMAND_H

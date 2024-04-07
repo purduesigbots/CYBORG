@@ -7,7 +7,7 @@
 namespace cyborg {
     Cyborg::Cyborg(int serialPort) : serial(std::make_unique<pros::Serial>(serialPort, 115200)) {
         this->task();
-        mutex.unlock();
+        mutex.give();
     }
 
     bool Cyborg::checkACK(uint8_t ack) const {
@@ -15,12 +15,12 @@ namespace cyborg {
         return ack == ACK_CODE;
     }
 
-    void Cyborg::runCommand(Command_t &cmd) { //not async
+    void Cyborg::runCommand(std::shared_ptr<Command_t> cmd) { //not async
 //        serial->flush();
-        serial->write(&cmd.start, sizeof cmd.start);
-        serial->write(&cmd.cmd, 1);
+        serial->write(&cmd->start, sizeof cmd->start);
+        serial->write(&cmd->cmd, 1);
         printf("sent cmd\n");
-        serial->write(&cmd.dataLen, 1);
+        serial->write(&cmd->dataLen, 1);
         printf("sent datalen\n");
 
         while (serial->get_read_avail() <= 0) {
@@ -31,68 +31,65 @@ namespace cyborg {
 
         uint8_t ACK;
         serial->read(&ACK, sizeof ACK);
-//        invertData(&ACK);
-//        ACK = ~ACK;
         if (!checkACK(ACK)) {
             printf("ACK check not passed\n");
             return;
         }
         printf("ACK check passed\n");
 
-        if (cmd.dataLen != 0) {
+        if (cmd->dataLen != 0) {
             printf("Sending..\n");
-            serial->write(cmd.data, cmd.dataLen);
+            serial->write(cmd->data, cmd->dataLen);
         }
 
-        if (cmd.returnedDataLen != 0) {
-            while (serial->get_read_avail() < cmd.returnedDataLen) {
-                printf("%ld\n", serial->get_read_avail());
-                pros::delay(1);
+        if (cmd->returnedDataLen != 0) {
+            while (serial->get_read_avail() < cmd->returnedDataLen) {
+                pros::delay(0);
             }
             printf("GOT it\n");
-            serial->read(cmd.returnedData, cmd.returnedDataLen);
-//            printf("%s", cmd.returnedData);
-//            invertData(cmd.returnedData);
-            printf("%.*s\n", cmd.returnedDataLen, cmd.returnedData);
+            serial->read(cmd->returnedData, cmd->returnedDataLen);
+//            printf("%.*s\n", cmd.returnedDataLen, cmd.returnedData);
         }
+        cmd.reset();
     }
 
     void Cyborg::task() {
-        pros::Task running_t([this] {
+        pros::Task running_t([&] {
             while (true) {
-                mutex.lock();
+                mutex.take();
                 if (!this->cmdQueue.empty()) {
                     auto cmd = this->cmdQueue.front();
+                    printf("%p\n", &cmd);
                     this->runCommand(cmd);
-                    this->cmdQueue.pop();
+                    printf("%.*s\n", cmd->returnedDataLen, cmd->returnedData);
+                    printf("%p\n", &cmd);
+//                    commands::commandsMap.at(cmd->cmd).returnedDataLen = cmd->returnedDataLen;
+                    this->cmdQueue.pop_front();
                 }
-                mutex.unlock();
+                mutex.give();
                 pros::delay(0);
             }
         }, TASK_PRIORITY_MIN + 2); // same as lvgl task
     }
 
-    void Cyborg::addCommand(Command_t &cmd) {
-        pros::Task add([this, &cmd] {
-                           mutex.lock();
-                           this->cmdQueue.push(cmd);
-                           mutex.unlock();
+    void Cyborg::addCommandToQueue(Command_t& cmd) {
+        pros::Task add([this, cmd] {
+                           mutex.take();
+                           printf("%p\n", &cmd);
+                           this->cmdQueue.push_back(std::make_shared<Command_t>(cmd));
+                           mutex.give();
                        }
         );
+    }
+
+    void Cyborg::addCommand(commands::Command cmd) {
+        addCommandToQueue(commands::commandsMap.at(cmd));
     }
 
     void Cyborg::send(uint8_t *c) {
         serial->write(c, sizeof(*c));
     }
 
-    void Cyborg::invertData(uint8_t *data) {
-        if(data == nullptr) {
-            return;
-        }
-        for(int i = 0; i < sizeof(*data); i++) {
-            data[i] = ~data[i];
-        }
-    }
 
 } // Cyborg
 

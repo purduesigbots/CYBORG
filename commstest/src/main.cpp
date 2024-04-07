@@ -183,11 +183,22 @@ public:
 cyborg::Cyborg cyborg1(16);
 //pros::Serial serial(16, 512000);
 void opcontrol() {
-    cyborg1.addCommand(TEST_CMD);
+    printf("op\n");
+    pros::delay(10);
+    cyborg1.addCommand(commands::Command::TEST);
+    pros::delay(3000);
+//    printf("%p\n", &commands::commandsMap.at(commands::TEST));
+//    printf("%p\n", &commands::TEST_CMD);
+    printf("%d\n", commands::TEST_CMD.returnedDataLen);
+    printf("%s\n", commands::TEST_CMD.returnedData);
+    printf("%s\n", commands::commandsMap.at(commands::TEST).returnedData);
     while (true) {
+
+
+//        printf("working");
 //        printf("%s", TEST_CMD.returnedData);
 //        uint8_t s = START_CHAR;
 //        cyborg1.send(&s);
-        pros::delay(10);
+        pros::delay(100);
     }
 }
