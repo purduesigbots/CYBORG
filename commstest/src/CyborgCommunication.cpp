@@ -72,18 +72,20 @@ namespace cyborg {
         }, TASK_PRIORITY_MIN + 2); // same as lvgl task
     }
 
-    void Cyborg::addCommandToQueue(Command_t& cmd) {
+    void Cyborg::addCommandToQueue(std::shared_ptr<Command_t> cmd) {
         pros::Task add([this, cmd] {
                            mutex.take();
                            printf("%p\n", &cmd);
-                           this->cmdQueue.push_back(std::make_shared<Command_t>(cmd));
+                           this->cmdQueue.push_back(cmd);
                            mutex.give();
                        }
         );
     }
 
-    void Cyborg::addCommand(commands::Command cmd) {
-        addCommandToQueue(commands::commandsMap.at(cmd));
+    std::shared_ptr<Command_t> Cyborg::addCommand(commands::Command cmd) {
+        auto command = std::make_shared<Command_t>(commands::commandsMap.at(cmd));
+        addCommandToQueue(command);
+        return command;
     }
 
     void Cyborg::send(uint8_t *c) {

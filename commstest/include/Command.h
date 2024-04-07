@@ -19,11 +19,6 @@ typedef struct Command_t {
     uint8_t* data;
     uint8_t returnedDataLen;
     uint8_t* returnedData; //len = sizeof array / sizeof array[0]
-    ~Command_t() {
-        printf("I die\n");
-    }
-
-
 } Command_t;
 
 
@@ -56,7 +51,7 @@ namespace commands {
     };
 
 
-    static std::unordered_map<uint8_t, Command_t&> commandsMap = {
+    static std::unordered_map<uint8_t, Command_t> commandsMap = {
             {Command::TEST, TEST_CMD},
     };
 };

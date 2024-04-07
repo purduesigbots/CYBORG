@@ -19,7 +19,7 @@ namespace cyborg {
 
         inline bool checkACK(uint8_t ack) const;
 
-        void addCommandToQueue(Command_t& cmd);
+        void addCommandToQueue(std::shared_ptr<Command_t> cmd);
 
         void runCommand(std::shared_ptr<Command_t> cmd);
 
@@ -30,7 +30,7 @@ namespace cyborg {
 
         void task();
 
-        void addCommand(commands::Command cmd);
+        [[nodiscard("Return buffer, shared_ptr<Command_t>")]]std::shared_ptr<Command_t> addCommand(commands::Command cmd);
     };
 
     // make command -> add command -> run command -> user buf ptr
