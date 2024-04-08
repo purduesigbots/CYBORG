@@ -30,7 +30,11 @@ namespace cyborg {
 
         void task();
 
-        [[nodiscard("Return buffer, shared_ptr<Command_t>")]]std::shared_ptr<Command_t> addCommand(commands::Command cmd);
+        [[nodiscard("Return buffer, shared_ptr<Command_t>")]]std::shared_ptr<Command_t>
+        addCommand(commands::Command cmd);
+
+        [[nodiscard("Return buffer, shared_ptr<Command_t>")]]std::shared_ptr<Command_t>
+        addCommand(Command_t cmd);
     };
 
     // make command -> add command -> run command -> user buf ptr

@@ -88,6 +88,12 @@ namespace cyborg {
         return command;
     }
 
+    std::shared_ptr<Command_t> Cyborg::addCommand(Command_t cmd) {
+        auto command = std::make_shared<Command_t>(cmd);
+        addCommandToQueue(command);
+        return command;
+    }
+
     void Cyborg::send(uint8_t *c) {
         serial->write(c, sizeof(*c));
     }

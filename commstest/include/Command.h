@@ -23,7 +23,7 @@ typedef struct Command_t {
     uint8_t returnedDataLen;
     uint8_t *returnedData;
 
-    inline void waitUntilProcessed() const{
+    inline void waitUntilProcessed() const {
         while (!processed) {
             pros::delay(1);
         }
@@ -35,18 +35,18 @@ namespace commands {
     enum class Command {
         TEST = 0x99,
         ODOM_CALIBRATE = 0x01,
-        SET_X = 0x11,
-        SET_Y = 0x12,
-        SET_HEADING = 0x13,
-        GET_POSE = 0x14,
-        GET_RAW = 0x15,
-        IMU_CALIBRATE = 0x31,
+        ODOM_RESET = 0x02,
+
+        ODOM_GET_POS = 0x10,
+        ODOM_SET_X = 0x11,
+        ODOM_SET_Y = 0x12,
+        ODOM_SET_HEADING = 0x13
     };
 
 
     static uint8_t testCommandBuffer[2] = {};
     static uint8_t testData[6] = "HELLO";
-    static auto TEST_CMD = Command_t{
+    static Command_t TEST_CMD = {
             .cmd = MAKE_CMD(Command::TEST),
             .dataLen = 5,
             .data = testData,
@@ -54,9 +54,51 @@ namespace commands {
             .returnedData = testCommandBuffer
     };
 
+    static uint8_t odomCalibrateCommandBuffer[6] = {};
+    static Command_t ODOM_CALIBRATE_CMD = {
+            .cmd = MAKE_CMD(Command::ODOM_CALIBRATE),
+            .returnedDataLen = 2,
+            .returnedData = odomCalibrateCommandBuffer
+    };
+
+    static uint8_t odomPosBuffer[13] = {};
+    static Command_t ODOM_GET_POS_CMD = {
+            .cmd = MAKE_CMD(Command::ODOM_GET_POS),
+            .returnedDataLen = 12,
+            .returnedData = odomPosBuffer
+    };
+
+    static Command_t ODOM_RESET_CMD = {
+            .cmd = MAKE_CMD(Command::ODOM_RESET),
+            .dataLen = 0,
+            .returnedDataLen = 0
+    };
+
+    static Command_t ODOM_SET_X_CMD = {
+            .cmd = MAKE_CMD(Command::ODOM_SET_X),
+            .dataLen = 4, //float
+            .returnedDataLen = 0
+    };
+
+    static Command_t ODOM_SET_Y_CMD = {
+            .cmd = MAKE_CMD(Command::ODOM_SET_Y),
+            .dataLen = 4, //float
+            .returnedDataLen = 0
+    };
+
+    static Command_t ODOM_SET_HEADING_CMD = {
+            .cmd = MAKE_CMD(Command::ODOM_SET_HEADING),
+            .dataLen = 4, //float
+            .returnedDataLen = 0
+    };
+
 
     static std::unordered_map<Command, Command_t> commandsMap = {
-            {Command::TEST, TEST_CMD},
+            {Command::TEST,             TEST_CMD},
+            {Command::ODOM_RESET,       ODOM_RESET_CMD},
+            {Command::ODOM_SET_X,       ODOM_SET_X_CMD},
+            {Command::ODOM_SET_Y,       ODOM_SET_Y_CMD},
+            {Command::ODOM_SET_HEADING, ODOM_SET_HEADING_CMD}
     };
 };
 
