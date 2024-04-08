@@ -187,13 +187,12 @@ void opcontrol() {
     pros::delay(10);
     auto cmd = cyborg1.addCommand(commands::Command::TEST);
     auto cmd1 = cyborg1.addCommand(commands::Command::TEST);
-    pros::delay(3000);
-//    printf("%p\n", &commands::commandsMap.at(commands::TEST));
-//    printf("%p\n", &commands::TEST_CMD);
+    cmd->waitUntilProcessed();
     printf("%p\n", &cmd);
     printf("%d\n", cmd->returnedDataLen);
     printf("%s\n", cmd->returnedData);
     printf("========================\n");
+    cmd1->waitUntilProcessed();
     printf("%p\n", &cmd1);
     printf("%d\n", cmd1->returnedDataLen);
     printf("%s\n", cmd1->returnedData);

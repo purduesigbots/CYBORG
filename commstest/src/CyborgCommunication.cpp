@@ -50,7 +50,7 @@ namespace cyborg {
             serial->read(cmd->returnedData, cmd->returnedDataLen);
 //            printf("%.*s\n", cmd.returnedDataLen, cmd.returnedData);
         }
-        cmd.reset();
+        cmd.reset();//release ownership
     }
 
     void Cyborg::task() {
@@ -59,11 +59,11 @@ namespace cyborg {
                 mutex.take();
                 if (!this->cmdQueue.empty()) {
                     auto cmd = this->cmdQueue.front();
-                    printf("%p\n", &cmd);
                     this->runCommand(cmd);
-                    printf("%.*s\n", cmd->returnedDataLen, cmd->returnedData);
+                    cmd->processed = true;
                     printf("%p\n", &cmd);
-//                    commands::commandsMap.at(cmd->cmd).returnedDataLen = cmd->returnedDataLen;
+                    printf("%.*s\n", cmd->returnedDataLen, cmd->returnedData);
+                    cmd.reset();//release ownership
                     this->cmdQueue.pop_front();
                 }
                 mutex.give();

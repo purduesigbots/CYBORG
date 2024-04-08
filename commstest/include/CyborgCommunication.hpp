@@ -2,7 +2,7 @@
 
 #include <memory>
 #include <unordered_map>
-#include <atomic>
+#include <memory>
 #include "pros/serial.hpp"
 #include "pros/adi.hpp"
 #include "Command.h"
