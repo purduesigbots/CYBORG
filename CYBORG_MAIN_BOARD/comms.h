@@ -28,18 +28,24 @@ void setMode(int mode) {
   delayMicroseconds(10);
 }
 
-void callbacktest(uint8_t* data, int datalen) {
-      Serial.println("hi");
-      delay(2);
-      setMode(MODE_TRANSMIT);
-      BRAIN_SERIAL.write("hi");
-      BRAIN_SERIAL.flush();
-      
-}
+//void callbacktest(uint8_t* data, int datalen) {
+//      Serial.println("hi");
+//      delay(2);
+//      setMode(MODE_TRANSMIT);
+//      BRAIN_SERIAL.write("hi");
+//      BRAIN_SERIAL.flush();
+//
+//}
 HandshakeProtocol_s_t commands[COMMANDS_LEN] = {
   {
-    0x22, 
-    &callbacktest, 
+    0x99, 
+    [](uint8_t* data, int datalen){
+        Serial.println("hi");
+        delay(2);
+        setMode(MODE_TRANSMIT);
+        BRAIN_SERIAL.write("hi");
+        BRAIN_SERIAL.flush();
+        },
     5
   }
 };
