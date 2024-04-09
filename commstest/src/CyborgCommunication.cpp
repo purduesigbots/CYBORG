@@ -61,8 +61,8 @@ namespace cyborg {
                     auto cmd = this->cmdQueue.front();
                     this->runCommand(cmd);
                     cmd->processed = true;
-                    printf("%p\n", &cmd);
-                    printf("%.*s\n", cmd->returnedDataLen, cmd->returnedData);
+//                    printf("%p\n", &cmd);
+//                    printf("%.*s\n", cmd->returnedDataLen, cmd->returnedData);
                     cmd.reset();//release ownership
                     this->cmdQueue.pop_front();
                 }

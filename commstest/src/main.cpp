@@ -182,23 +182,38 @@ public:
 
 cyborg::Cyborg cyborg1(16);
 //pros::Serial serial(16, 512000);
+
+float x;
+float y;
+float theta;
+pros::adi::DigitalIn b('A');
+
 void opcontrol() {
     printf("op\n");
     pros::delay(10);
     auto cmd = cyborg1.addCommand(commands::Command::TEST);
-    auto cmd1 = cyborg1.addCommand(commands::Command::TEST);
     cmd->waitUntilProcessed();
     printf("%p\n", &cmd);
     printf("%d\n", cmd->returnedDataLen);
     printf("%s\n", cmd->returnedData);
-    printf("========================\n");
-    cmd1->waitUntilProcessed();
-    printf("%p\n", &cmd1);
-    printf("%d\n", cmd1->returnedDataLen);
-    printf("%s\n", cmd1->returnedData);
 //    printf("%s\n", commands::commandsMap.at(commands::TEST).returnedData);
     while (true) {
+//
+            auto cmd1 = cyborg1.addCommand(commands::Command::ODOM_GET_POS);
+            cmd1->waitUntilProcessed();
+            printf("%s\n", cmd1->returnedData);
 
+            memcpy(&x, cmd1->returnedData, 4);
+            memcpy(&y, cmd1->returnedData + 4, 4);
+            memcpy(&theta, cmd1->returnedData + 8, 4);
+            printf("X: %f\tY: %f\tT:%f\n", x, y, theta);
+            pros::lcd::print(1, "%f", x);
+            pros::lcd::print(2, "%f", y);
+            pros::lcd::print(3, "%f", theta);
+//
+        if(b.get_new_press()) {
+            cyborg1.addCommand(commands::Command::ODOM_RESET);
+        }
 
 //        printf("working");
 //        printf("%s", TEST_CMD.returnedData);

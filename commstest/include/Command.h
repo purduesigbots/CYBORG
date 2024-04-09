@@ -57,7 +57,7 @@ namespace commands {
     static uint8_t odomCalibrateCommandBuffer[6] = {};
     static Command_t ODOM_CALIBRATE_CMD = {
             .cmd = MAKE_CMD(Command::ODOM_CALIBRATE),
-            .returnedDataLen = 2,
+            .returnedDataLen = 5,
             .returnedData = odomCalibrateCommandBuffer
     };
 
@@ -94,10 +94,11 @@ namespace commands {
 
 
     static std::unordered_map<Command, Command_t> commandsMap = {
-            {Command::TEST,             TEST_CMD},
-            {Command::ODOM_RESET,       ODOM_RESET_CMD},
-            {Command::ODOM_SET_X,       ODOM_SET_X_CMD},
-            {Command::ODOM_SET_Y,       ODOM_SET_Y_CMD},
+            {Command::TEST, TEST_CMD},
+            {Command::ODOM_GET_POS, ODOM_GET_POS_CMD},
+            {Command::ODOM_RESET, ODOM_RESET_CMD},
+            {Command::ODOM_SET_X, ODOM_SET_X_CMD},
+            {Command::ODOM_SET_Y, ODOM_SET_Y_CMD},
             {Command::ODOM_SET_HEADING, ODOM_SET_HEADING_CMD}
     };
 };
