@@ -73,13 +73,11 @@ namespace cyborg {
     }
 
     void Cyborg::addCommandToQueue(std::shared_ptr<Command_t> cmd) {
-        pros::Task add([this, cmd] {
-                           mutex.take();
-                           printf("%p\n", &cmd);
-                           this->cmdQueue.push_back(cmd);
-                           mutex.give();
-                       }
-        );
+        mutex.take();
+        printf("%p\n", &cmd);
+        this->cmdQueue.push_back(cmd);
+        mutex.give();
+
     }
 
     std::shared_ptr<Command_t> Cyborg::addCommand(commands::Command cmd) {
