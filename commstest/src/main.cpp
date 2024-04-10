@@ -1,5 +1,8 @@
 #include "main.h"
-#include "pros/apix.h"
+//#include "pros/apix.h"
+#include "CyborgCommunication.hpp"
+#include "Command.h"
+#include "pros/serial.h"
 
 /**
  * A callback function for LLEMU's center button.
@@ -8,13 +11,13 @@
  * "I was pressed!" and nothing.
  */
 void on_center_button() {
-	static bool pressed = false;
-	pressed = !pressed;
-	if (pressed) {
-		pros::lcd::set_text(2, "I was pressed!");
-	} else {
-		pros::lcd::clear_line(2);
-	}
+    static bool pressed = false;
+    pressed = !pressed;
+    if (pressed) {
+        pros::lcd::set_text(2, "I was pressed!");
+    } else {
+        pros::lcd::clear_line(2);
+    }
 }
 
 /**
@@ -24,10 +27,11 @@ void on_center_button() {
  * to keep execution time for this mode under a few seconds.
  */
 void initialize() {
-	pros::lcd::initialize();
-	pros::lcd::set_text(1, "Hello PROS User!");
+    pros::lcd::initialize();
+    pros::lcd::set_text(1, "Hello PROS User!");
 
-	pros::lcd::register_btn1_cb(on_center_button);
+    pros::lcd::register_btn1_cb(on_center_button);
+    pros::lcd::clear_line(1);
 }
 
 /**
@@ -74,26 +78,147 @@ void autonomous() {}
  * operator control task will be stopped. Re-enabling the robot will restart the
  * task, not resume it from where it left off.
  */
+//cy::Cyborg cyborg(21);
+
+
+class CyborgTest {
+#define ODOM_TOTAL_BYTE 28
+private:
+    uint8_t count = 0;
+    uint8_t i = 0;
+    std::unique_ptr<pros::Serial> serial;
+//    std::queue<std::shared_ptr<Command_t>> cmdQueue;
+    float *buf;
+    pros::Mutex mutex;
+public:
+    float pos_x = 0;
+    float pos_y = 0;
+    float zangle = 0;
+    float xangle = 0;
+    float yangle = 0;
+    float w_z = 0;
+
+    union {
+        uint8_t date[ODOM_TOTAL_BYTE];
+        float ActVal[6];
+    } posture;
+
+    CyborgTest(int serialPort) : serial(std::make_unique<pros::Serial>(serialPort, 115200)) {
+        pros::Task t([this] {
+            readOdom();
+        }, TASK_PRIORITY_MIN + 2);
+    }
+
+    void readOdom() {
+        printf("TASK RUNNING\n");
+        while (true) {
+
+            while (serial->get_read_avail() <= 0) {
+                printf("WAITING");
+                pros::delay(0);
+            }
+            uint8_t ch = serial->read_byte();
+            printf("\nGot it: %c", ch);
+
+            switch (count) {
+                case 0:
+                    if (ch == 0x0d) {
+                        count++;
+                        //Serial.print("\n0!");
+                    } else
+                        count = 0;
+                    break;
+                case 1:
+                    if (ch == 0x0a) {
+                        i = 0;
+                        count++;
+                        ///Serial.print("-1!");
+                    } else if (ch == 0x0d);
+                    else
+                        count = 0;
+                    break;
+                case 2:
+                    posture.date[i] = ch;
+                    i++;
+                    if (i >= 24) {
+                        i = 0;
+                        count++;
+                    }
+                    break;
+                case 3:
+                    if (ch == 0x0a) {
+                        count++;
+                        //Serial.print("-2!");
+                    } else
+                        count = 0;
+                    break;
+                case 4:
+                    if (ch == 0x0d) {
+                        zangle = posture.ActVal[0];
+                        xangle = posture.ActVal[1];
+                        yangle = posture.ActVal[2];
+                        pos_x = posture.ActVal[3];
+                        pos_y = posture.ActVal[4];
+                        w_z = posture.ActVal[5];
+                    }
+                    count = 0;
+                    break;
+                default:
+                    count = 0;
+                    break;
+            }
+        }
+    }
+
+    auto getPose() {
+        struct pos {
+            float x = 0, y = 0, theta = 0;
+        };
+        return pos(isnanf(pos_x) ? 0 : pos_x, isnanf(pos_y) ? 0 : pos_y, isnanf(zangle) ? 0 : zangle);
+    }
+};
+
+
+
+cyborg::Cyborg cyborg1(16);
+//pros::Serial serial(16, 512000);
+
+float x;
+float y;
+float theta;
+pros::adi::DigitalIn b('A');
+
 void opcontrol() {
-	pros::Controller master(pros::E_CONTROLLER_MASTER);
-	pros::MotorGroup left_mg({1,-2,3}); // Creates a motor group with forwards ports 1 & 3 and reversed port 2
-	pros::MotorGroup right_mg({-4,5,-6}); // Creates a motor group with forwards port 4 and reversed ports 4 & 6
+    printf("op\n");
+    pros::delay(10);
+    auto cmd = cyborg1.addCommand(commands::Command::TEST);
+    cmd->waitUntilProcessed();
+    printf("%p\n", &cmd);
+    printf("%d\n", cmd->returnedDataLen);
+    printf("%s\n", cmd->returnedData);
+//    printf("%s\n", commands::commandsMap.at(commands::TEST).returnedData);
+    while (true) {
+//
+            auto cmd1 = cyborg1.addCommand(commands::Command::ODOM_GET_POS);
+            cmd1->waitUntilProcessed();
+            printf("%s\n", cmd1->returnedData);
 
+            memcpy(&x, cmd1->returnedData, 4);
+            memcpy(&y, cmd1->returnedData + 4, 4);
+            memcpy(&theta, cmd1->returnedData + 8, 4);
+            printf("X: %f\tY: %f\tT:%f\n", x, y, theta);
+            pros::lcd::print(1, "%f", x);
+            pros::lcd::print(2, "%f", y);
+            pros::lcd::print(3, "%f", theta);
+//
+        if(b.get_new_press()) {
+            cyborg1.addCommand(commands::Command::ODOM_RESET);
+        }
 
-	pros::Serial serial(11, 9600);
-
-	// we need to constantly read the serial port, and output every byte in the serial port to the terminal
-
-	while(true) {
-
-	if (serial.get_read_avail() > 0)
-	{
-		// we have a byte to read
-		uint8_t byte = serial.read_byte();
-		// output the byte to the terminal.
-		// the byte is an 8 bit unsigned number (aka a char), so we can use %c to output it
-		printf("%d\n", byte);
-	}
-	pros::delay(3);
-	}
+//        printf("working");
+//        printf("%s", TEST_CMD.returnedData);
+//        uint8_t s = START_CHAR;
+//        cyborg1.send(&s);
+        pros::delay(100);
+    }
 }

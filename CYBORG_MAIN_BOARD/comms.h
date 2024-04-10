@@ -40,6 +40,7 @@ void completeSend() {
   }
 }
 
+<<<<<<< HEAD
 void callbacktest(uint8_t* data, int datalen) {
       //Serial.println("hi");
       setMode(MODE_TRANSMIT);
@@ -95,6 +96,7 @@ HandshakeProtocol_s_t commands[COMMANDS_LEN] = {
     &odomGetPosCallback,
     0
   }
+<<<<<<< HEAD
 };
 
 
@@ -197,3 +199,4 @@ void updatereadmessage() {
     }
   }
 }
+
