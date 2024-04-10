@@ -1,6 +1,9 @@
 // include our pin definitions
 #include "pindefinitions.h"
 #include "comms.h"
+
+#include "odommodule.h"
+
 // include WIRE for I2C
 #include <Wire.h>
 
@@ -47,74 +50,12 @@ char waitReadChar(int timeout=0, float interval=2) {
   return BRAIN_SERIAL.read();
 }
 
-void sendChar(char c) {
-  // set the direction to transmit (HIGH)
-  setMode(MODE_TRANSMIT);
-  //delayMicroseconds(2);
-  BRAIN_SERIAL.write(c);
-  BRAIN_SERIAL.flush();
-  // set the direction to receive (LOW)
-  setMode(MODE_RECEIVE);
-  //delayMicroseconds(1);
-}
-
-
-
-uint8_t DATABUFFER[MAX_DATA_LEN];
-
 void loop() {
 
-/*
-  if(BRAIN_SERIAL.available() <= 0) {
-    return;
-  }
-  uint8_t ch = BRAIN_SERIAL.read();
-  Serial.println(ch, HEX);
-  return;
-  
-  */
-  setMode(MODE_RECEIVE);
-  Serial.println("WAITING FOR DATA");
-  char startr = waitReadChar();
-  Serial.print(startr, HEX);
-  Serial.println();
-  if (startr != START_CHAR) return;
-  Serial.println("GOOD START BYTE");
-
-  char cmd = waitReadChar();
-  char receivedDatalen = waitReadChar();
-  Serial.println(cmd, HEX);
-  Serial.println(receivedDatalen, HEX);
-  HandshakeProtocol_s_t *handshake = NULL;
-  for(int i = 0; i < COMMANDS_LEN; i++) {
-    if (commands[i].cmd == cmd) {
-      handshake = &commands[i];
-      break;
-    }
-  }
-
-  if(handshake == NULL) {
-    Serial.println("BAD CMD");
-    sendChar(NACK_INVALID_CMD);
-  } else if (receivedDatalen != handshake->datalen) {
-    
-    Serial.println("BAD LENGTH");
-    sendChar(NACK_INVALID_DATALEN);
-  } else {
-    
-    Serial.println("GOOD CMD");
-    sendChar(ACK_CODE);
-  }
-
-
-  
-
-  Serial.println("----------");
-  for(int i = 0; i < handshake->datalen; i++) {
-    DATABUFFER[i] = waitReadChar();
-    Serial.print(DATABUFFER[i]);
-  }
-  Serial.println();
-
-  handshake->callback.function(DATABUFFER, handshake->datalen);
+  updatereadmessage();
+  updateodommodule();
+//updateodomsensors(); IMPLEMENT LATER
+//updateuart1(); IMPLEMENT LATER
+//updateuart2(); IMPLEMENT LATER
+//updateled(); IMPLEMENT LATER
 }
