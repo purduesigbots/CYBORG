@@ -32,6 +32,16 @@ void setModeFast(int mode) {
   digitalWrite(BRAIN_SERIAL_DIR, mode);
 }
 
+void Stract(char dest[], char src[], int len) {
+  int i = 0, j = 0;
+  while(dest[i] != '\0') i++;
+
+  for(j = 0; j < len; j++) {
+    dest[i++] = src[j];
+  }
+}
+
+
 
 void completeSend() {
 
@@ -40,17 +50,14 @@ void completeSend() {
   }
 }
 
-<<<<<<< HEAD
+
 void callbacktest(uint8_t* data, int datalen) {
-      //Serial.println("hi");
+      Serial.println("hi");
       setMode(MODE_TRANSMIT);
       BRAIN_SERIAL.write("hi");
       BRAIN_SERIAL.flush();
 }
 
-void odomGetXCallback(uint8_t* data, int datalen) {
-  
-}
 
 void odomResetCallback(uint8_t* data, int datalen) {
   pos_x = 0;
@@ -79,7 +86,43 @@ void odomGetPosCallback(uint8_t* data, int datalen) {
 }
 
 
-#define COMMANDS_LEN 3
+void odomSetPoseCallback(uint8_t* dataIn, int datalen) {
+  char data[4];
+  //x
+  float floats[3];
+  memcpy(data, dataIn, 4);
+  char updateX[8] = "ACTX";
+  Stract(updateX, data, 4);
+  for(int i = 0; i < 8; i++) {
+    ODOM_SERIAL.write(updateX[i]);
+  }
+  ODOM_SERIAL.flush();
+  delay(10);
+
+  //y
+  memcpy(data, dataIn + 4, 4);
+  char updateY[8] = "ACTY";
+  Stract(updateY, data, 4);
+  for(int i = 0; i < 8; i++) {
+    ODOM_SERIAL.write(updateY[i]);
+  }
+  ODOM_SERIAL.flush();
+  delay(10);
+
+  //theta
+  memcpy(data, dataIn + 8, 4);
+  char updateH[8] = "ACTJ";
+  Stract(updateH, data, 4);
+  for(int i = 0; i < 8; i++) {
+    ODOM_SERIAL.write(updateH[i]);
+  }
+  ODOM_SERIAL.flush();
+  delay(10);
+
+} 
+
+
+#define COMMANDS_LEN 4
 HandshakeProtocol_s_t commands[COMMANDS_LEN] = {
   { // test command
     0x99, 
@@ -95,8 +138,12 @@ HandshakeProtocol_s_t commands[COMMANDS_LEN] = {
     0x10,
     &odomGetPosCallback,
     0
+  },
+  {
+    0x11,
+    &odomSetPoseCallback,
+    12
   }
-<<<<<<< HEAD
 };
 
 
@@ -139,7 +186,7 @@ void updatereadmessage() {
 
   if(rxstate == 0) {
     char startr = cchar;
-    Serial.println(startr, HEX);
+    // Serial.println(startr, HEX);
     if (startr != START_CHAR) {
       rxstate = 0;
       return;
@@ -147,11 +194,11 @@ void updatereadmessage() {
     rxstate++;
   } else if (rxstate == 1) {
     cmd = cchar;
-    Serial.println(cmd, HEX);
+    // Serial.println(cmd, HEX);
     rxstate++;
   } else if (rxstate == 2) {
     receivedDatalen = cchar;
-    Serial.println(receivedDatalen, HEX);
+    // Serial.println(receivedDatalen, HEX);
     for(int i = 0; i < COMMANDS_LEN; i++) {
       if (commands[i].cmd == cmd) {
         handshake = &commands[i];
@@ -160,29 +207,29 @@ void updatereadmessage() {
     }
 
     if(handshake == NULL) {
-      Serial.println("BAD CMD");
+      // Serial.println("BAD CMD");
       sendChar(NACK_INVALID_CMD);
       rxstate = 0;
       return;
     } else if (receivedDatalen != handshake->datalen) {
-      Serial.println("BAD LENGTH");
+      // Serial.println("BAD LENGTH");
       sendChar(NACK_INVALID_DATALEN);
       rxstate = 0;
       return;
     } else {
-      Serial.println("GOOD CMD");
+      // Serial.println("GOOD CMD");
       sendChar(ACK_CODE);
       rxstate++;
     }
   } else if (rxstate == 3) {
     if( rxdatacounter < handshake->datalen - 1) {
       DATABUFFER[rxdatacounter] = cchar;
-      Serial.println(cchar);
+      // Serial.println(cchar);
       rxdatacounter++;
     } else {
       if(handshake->datalen != 0) {
         DATABUFFER[rxdatacounter] = cchar;
-        Serial.println(cchar);
+        // Serial.println(cchar);
       }
       handshake->callback.function(DATABUFFER, handshake->datalen);
       setMode(MODE_RECEIVE);
@@ -195,7 +242,7 @@ void updatereadmessage() {
       for(int i=0; i<MAX_DATA_LEN; i++) {
         DATABUFFER[i]=0;
       }
-      Serial.println("FINISHED PROCESSING COMMAND");
+      // Serial.println("FINISHED PROCESSING COMMAND");
     }
   }
 }

@@ -3,6 +3,89 @@
 #include "CyborgCommunication.hpp"
 #include "Command.h"
 #include "pros/serial.h"
+#include "VOSS/api.hpp"
+#include <cstring>
+
+auto cyborg1 = std::make_shared<cyborg::Cyborg>(16);
+namespace voss {
+    class CyborgLocalizer : public voss::localizer::AbstractLocalizer {
+    public:
+        CyborgLocalizer(std::shared_ptr<cyborg::Cyborg> cyborg) : mainCyborg(cyborg) {
+            this->tare_pose();
+        };
+
+        void update() override {
+            float odom_x, odom_y, odom_theta;
+            auto cmd1 = mainCyborg->addCommand(commands::Command::ODOM_GET_POS);
+            cmd1->waitUntilProcessed();
+            memcpy(&odom_x, cmd1->returnedData, 4);
+            memcpy(&odom_y, cmd1->returnedData + 4, 4);
+            memcpy(&odom_theta, cmd1->returnedData + 8, 4);
+            odom_x = mm_to_inch(odom_x);
+            odom_y = mm_to_inch(odom_y);
+            odom_theta = voss::norm(voss::to_radians(odom_theta));
+            this->realPose = AtomicPose{odom_x, odom_y, odom_theta};
+
+
+            double new_theta = voss::norm(odom_theta + this->theta_offset);
+            double x_new = x_offset + odom_x * cos(this->theta_offset) - odom_y * sin(this->theta_offset);
+            double y_new = y_offset + odom_x * sin(this->theta_offset) + odom_y * cos(this->theta_offset);
+
+            this->pose = voss::AtomicPose{x_new, y_new, new_theta};
+
+            pros::delay(5);
+        }
+
+        void set_pose(Pose pose) override {
+            float delta_x, delta_y, delta_theta;
+            delta_theta = voss::to_radians(pose.theta.value()) - realPose.theta;
+            delta_x = (float)pose.x - realPose.x * cos(delta_theta) + realPose.y * sin(delta_theta);//in
+            delta_y = (float)pose.y - realPose.y * cos(delta_theta) - realPose.x * sin(delta_theta);//in
+            printf("%f, %f, %f\n", delta_x, delta_y, delta_theta);
+
+            this->AbstractLocalizer::set_pose(pose);
+
+            this->theta_offset = voss::norm(delta_theta);
+            this->x_offset = delta_x;
+            this->y_offset = delta_y;
+        }
+
+        void set_pose(double x, double y, double theta) override {
+            this->set_pose({x, y, theta});
+        }
+
+        void tare_pose() {
+            auto cmd = mainCyborg->addCommand(commands::Command::ODOM_RESET);
+        }
+
+        void set_pose_cyborg(Pose pose) {
+            auto command = commands::commandsMap.at(commands::Command::ODOM_SET_POS);
+
+            float x = (float)(pose.x);
+            float y = (float)(pose.y);
+            float theta = (float)(pose.theta.value());
+
+            memcpy(command.data, &x, sizeof(float));
+            memcpy(command.data + 4, &y, sizeof(float));
+            memcpy(command.data + 8, &theta, sizeof(float));
+            auto cmd = mainCyborg->addCommand(command);
+        }
+
+        void calibrate() {};
+
+        constexpr float mm_to_inch(double mm) {
+            return (float)(mm / 25.4);
+        }
+    private:
+        std::atomic<float> theta_offset = 0;
+        std::atomic<float> x_offset = 0;
+        std::atomic<float> y_offset = 0;
+        AtomicPose realPose;
+
+        std::shared_ptr<cyborg::Cyborg> mainCyborg;
+    };
+};
+
 
 /**
  * A callback function for LLEMU's center button.
@@ -26,13 +109,17 @@ void on_center_button() {
  * All other competition modes are blocked by initialize; it is recommended
  * to keep execution time for this mode under a few seconds.
  */
+auto odom = std::make_shared<voss::CyborgLocalizer>(cyborg1);
+
 void initialize() {
     pros::lcd::initialize();
     pros::lcd::set_text(1, "Hello PROS User!");
 
     pros::lcd::register_btn1_cb(on_center_button);
     pros::lcd::clear_line(1);
+    odom->begin_localization();
 }
+
 
 /**
  * Runs while the robot is in the disabled state of Field Management System or
@@ -81,138 +168,32 @@ void autonomous() {}
 //cy::Cyborg cyborg(21);
 
 
-class CyborgTest {
-#define ODOM_TOTAL_BYTE 28
-private:
-    uint8_t count = 0;
-    uint8_t i = 0;
-    std::unique_ptr<pros::Serial> serial;
-//    std::queue<std::shared_ptr<Command_t>> cmdQueue;
-    float *buf;
-    pros::Mutex mutex;
-public:
-    float pos_x = 0;
-    float pos_y = 0;
-    float zangle = 0;
-    float xangle = 0;
-    float yangle = 0;
-    float w_z = 0;
-
-    union {
-        uint8_t date[ODOM_TOTAL_BYTE];
-        float ActVal[6];
-    } posture;
-
-    CyborgTest(int serialPort) : serial(std::make_unique<pros::Serial>(serialPort, 115200)) {
-        pros::Task t([this] {
-            readOdom();
-        }, TASK_PRIORITY_MIN + 2);
-    }
-
-    void readOdom() {
-        printf("TASK RUNNING\n");
-        while (true) {
-
-            while (serial->get_read_avail() <= 0) {
-                printf("WAITING");
-                pros::delay(0);
-            }
-            uint8_t ch = serial->read_byte();
-            printf("\nGot it: %c", ch);
-
-            switch (count) {
-                case 0:
-                    if (ch == 0x0d) {
-                        count++;
-                        //Serial.print("\n0!");
-                    } else
-                        count = 0;
-                    break;
-                case 1:
-                    if (ch == 0x0a) {
-                        i = 0;
-                        count++;
-                        ///Serial.print("-1!");
-                    } else if (ch == 0x0d);
-                    else
-                        count = 0;
-                    break;
-                case 2:
-                    posture.date[i] = ch;
-                    i++;
-                    if (i >= 24) {
-                        i = 0;
-                        count++;
-                    }
-                    break;
-                case 3:
-                    if (ch == 0x0a) {
-                        count++;
-                        //Serial.print("-2!");
-                    } else
-                        count = 0;
-                    break;
-                case 4:
-                    if (ch == 0x0d) {
-                        zangle = posture.ActVal[0];
-                        xangle = posture.ActVal[1];
-                        yangle = posture.ActVal[2];
-                        pos_x = posture.ActVal[3];
-                        pos_y = posture.ActVal[4];
-                        w_z = posture.ActVal[5];
-                    }
-                    count = 0;
-                    break;
-                default:
-                    count = 0;
-                    break;
-            }
-        }
-    }
-
-    auto getPose() {
-        struct pos {
-            float x = 0, y = 0, theta = 0;
-        };
-        return pos(isnanf(pos_x) ? 0 : pos_x, isnanf(pos_y) ? 0 : pos_y, isnanf(zangle) ? 0 : zangle);
-    }
-};
 
 
 
-cyborg::Cyborg cyborg1(16);
-//pros::Serial serial(16, 512000);
 
-float x;
-float y;
-float theta;
+
 pros::adi::DigitalIn b('A');
 
 void opcontrol() {
+
     printf("op\n");
     pros::delay(10);
-    auto cmd = cyborg1.addCommand(commands::Command::TEST);
+    auto cmd = cyborg1->addCommand(commands::Command::TEST);
     cmd->waitUntilProcessed();
     printf("%p\n", &cmd);
     printf("%d\n", cmd->returnedDataLen);
     printf("%s\n", cmd->returnedData);
 //    printf("%s\n", commands::commandsMap.at(commands::TEST).returnedData);
     while (true) {
-//
-            auto cmd1 = cyborg1.addCommand(commands::Command::ODOM_GET_POS);
-            cmd1->waitUntilProcessed();
-            printf("%s\n", cmd1->returnedData);
+        auto p = odom->get_pose();
+        pros::lcd::print(1, "%lf", p.x);
+        pros::lcd::print(2, "%lf", p.y);
+        pros::lcd::print(3, "%lf", odom->get_orientation_deg());
 
-            memcpy(&x, cmd1->returnedData, 4);
-            memcpy(&y, cmd1->returnedData + 4, 4);
-            memcpy(&theta, cmd1->returnedData + 8, 4);
-            printf("X: %f\tY: %f\tT:%f\n", x, y, theta);
-            pros::lcd::print(1, "%f", x);
-            pros::lcd::print(2, "%f", y);
-            pros::lcd::print(3, "%f", theta);
-//
-        if(b.get_new_press()) {
-            cyborg1.addCommand(commands::Command::ODOM_RESET);
+        if (b.get_new_press()) {
+            odom->set_pose(100, 100, 10);
+//            odom->tare_pose();
         }
 
 //        printf("working");

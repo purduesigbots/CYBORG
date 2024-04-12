@@ -38,9 +38,7 @@ namespace commands {
         ODOM_RESET = 0x02,
 
         ODOM_GET_POS = 0x10,
-        ODOM_SET_X = 0x11,
-        ODOM_SET_Y = 0x12,
-        ODOM_SET_HEADING = 0x13
+        ODOM_SET_POS = 0x11
     };
 
 
@@ -74,32 +72,19 @@ namespace commands {
             .returnedDataLen = 0
     };
 
-    static Command_t ODOM_SET_X_CMD = {
-            .cmd = MAKE_CMD(Command::ODOM_SET_X),
-            .dataLen = 4, //float
-            .returnedDataLen = 0
-    };
-
-    static Command_t ODOM_SET_Y_CMD = {
-            .cmd = MAKE_CMD(Command::ODOM_SET_Y),
-            .dataLen = 4, //float
-            .returnedDataLen = 0
-    };
-
-    static Command_t ODOM_SET_HEADING_CMD = {
-            .cmd = MAKE_CMD(Command::ODOM_SET_HEADING),
-            .dataLen = 4, //float
+    static Command_t ODOM_SET_POS_CMD = {
+            .cmd = MAKE_CMD(Command::ODOM_SET_POS),
+            .dataLen = 12, //float
+            .data = odomPosBuffer,
             .returnedDataLen = 0
     };
 
 
     static std::unordered_map<Command, Command_t> commandsMap = {
-            {Command::TEST, TEST_CMD},
+            {Command::TEST,         TEST_CMD},
             {Command::ODOM_GET_POS, ODOM_GET_POS_CMD},
-            {Command::ODOM_RESET, ODOM_RESET_CMD},
-            {Command::ODOM_SET_X, ODOM_SET_X_CMD},
-            {Command::ODOM_SET_Y, ODOM_SET_Y_CMD},
-            {Command::ODOM_SET_HEADING, ODOM_SET_HEADING_CMD}
+            {Command::ODOM_RESET,   ODOM_RESET_CMD},
+            {Command::ODOM_SET_POS, ODOM_SET_POS_CMD}
     };
 };
 

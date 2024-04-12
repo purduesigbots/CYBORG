@@ -11,7 +11,7 @@ namespace cyborg {
     }
 
     bool Cyborg::checkACK(uint8_t ack) const {
-        printf("%x\n", ack);
+//        printf("%x\n", ack);
         return ack == ACK_CODE;
     }
 
@@ -19,9 +19,9 @@ namespace cyborg {
 //        serial->flush();
         serial->write(&cmd->start, sizeof cmd->start);
         serial->write(&cmd->cmd, 1);
-        printf("sent cmd\n");
+//        printf("sent cmd\n");
         serial->write(&cmd->dataLen, 1);
-        printf("sent datalen\n");
+//        printf("sent datalen\n");
 
         while (serial->get_read_avail() <= 0) {
 //            auto start = pros::micros();
@@ -32,13 +32,13 @@ namespace cyborg {
         uint8_t ACK;
         serial->read(&ACK, sizeof ACK);
         if (!checkACK(ACK)) {
-            printf("ACK check not passed\n");
+//            printf("ACK check not passed\n");
             return;
         }
-        printf("ACK check passed\n");
+//        printf("ACK check passed\n");
 
         if (cmd->dataLen != 0) {
-            printf("Sending..\n");
+//            printf("Sending..\n");
             serial->write(cmd->data, cmd->dataLen);
         }
 
@@ -46,7 +46,7 @@ namespace cyborg {
             while (serial->get_read_avail() < cmd->returnedDataLen) {
                 pros::delay(0);
             }
-            printf("GOT it\n");
+//            printf("GOT it\n");
             serial->read(cmd->returnedData, cmd->returnedDataLen);
 //            printf("%.*s\n", cmd.returnedDataLen, cmd.returnedData);
         }
@@ -74,7 +74,7 @@ namespace cyborg {
 
     void Cyborg::addCommandToQueue(std::shared_ptr<Command_t> cmd) {
         mutex.take();
-        printf("%p\n", &cmd);
+//        printf("%p\n", &cmd);
         this->cmdQueue.push_back(cmd);
         mutex.give();
 

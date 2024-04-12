@@ -41,23 +41,6 @@ namespace cyborg {
     // auto data = this->parseDatas(cyborg->addCommand(this->makeCommand(enum)));
 
     class BionicsModule { // modules interface
-    public:
-        static void cyborgInit(std::shared_ptr<Cyborg> cy) {
-            static auto _ = [&cy]() {
-                mainCyborg = std::move(cy);
-                return 0;
-            };
-        }
-
-    protected:
-
-        static std::shared_ptr<Cyborg> mainCyborg;
-
-        BionicsModule() = default;
-
-        virtual void parseDatas(uint8_t *returnedData) = 0;
-
-        [[nodiscard("Catch command ptr with auto.")]] virtual std::shared_ptr<Command_t> makeCommand() = 0;
     };
 } // Cyborg
 
