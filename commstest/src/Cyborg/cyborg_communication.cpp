@@ -72,6 +72,7 @@ namespace cyborg {
                     } else {
                         printf("failed\n");
                         this->mutex.give();
+                        pros::delay(0);
                         continue;
                     }
                     uint8_t* data_send = pack.cmd->returned_data.data();

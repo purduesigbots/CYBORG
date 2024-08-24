@@ -92,7 +92,7 @@ void task() {
                        printf("command send\n");
                        std::array<uint8_t, 2> buffer{};
                        printf("waiting\n");
-                       for (size_t i = 0; i < 2; i++) {
+                       for (size_t i = 0; i < msg_q->get_length(); i++) {
                            msg_q->receive(&buffer[i]);
                        }
 
