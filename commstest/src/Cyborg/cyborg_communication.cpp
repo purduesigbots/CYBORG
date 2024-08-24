@@ -6,7 +6,7 @@
 
 namespace cyborg {
     Cyborg::Cyborg(int serialPort) : serial(std::make_unique<pros::Serial>(serialPort, 115200)) {
-        this->task();
+//        this->task();
         mutex.give();
     }
 
@@ -15,13 +15,13 @@ namespace cyborg {
         return ack == ACK_CODE;
     }
 
-    void Cyborg::run_command(const Pack &pack) { //not async
+    int Cyborg::run_command(Pack pack) { //not async
 //        serial->flush();
         auto cmd = pack.cmd;
         serial->write(&cmd->start, sizeof cmd->start);
         serial->write(&cmd->cmd_id, 1);
 //        printf("sent cmd\n");
-        serial->write(reinterpret_cast<uint8_t *>(&cmd->data_len), 1);
+        serial->write(&cmd->data_len, 1);
 //        printf("sent datalen\n");
 
         while (serial->get_read_avail() <= 0) {
@@ -34,7 +34,7 @@ namespace cyborg {
         serial->read(&ACK, sizeof ACK);
         if (!this->check_ACK(ACK)) {
 //            printf("ACK check not passed\n");
-            return;
+            return -1;
         }
 //        printf("ACK check passed\n");
 
@@ -44,35 +44,49 @@ namespace cyborg {
             serial->write(cmd->data_to_send.data(), cmd->data_len);
         }
 
-        if (cmd->return_data_len != 0) {
+//        printf("after write\n");
+        if (cmd->return_data_len > 0) {
             while (serial->get_read_avail() < cmd->return_data_len) {
                 pros::delay(0);
             }
 //            printf("GOT it\n");
             serial->read(cmd->returned_data.data(), cmd->return_data_len);
-//            printf("%.*s\n", cmd.returnedDataLen, cmd.returnedData);
+
+//            printf("%.*s\n", cmd->return_data_len, cmd->returned_data.data());
         }
         cmd.reset();//release ownership
+//        printf("pointer released\n");
+        return 1;
     }
 
     void Cyborg::task() {
         pros::Task running_t([&] {
             while (true) {
-                mutex.take();
+                this->mutex.take();
                 if (!this->cmd_queue.empty()) {
                     auto pack = this->cmd_queue.front();
                     auto msg_queue = pack.q;
-                    this->run_command(pack);
-                    auto data_send = pack.cmd->returned_data.data();
+                    int validate = this->run_command(pack);
+                    if (validate == 1) {
+                        printf("success\n");
+                    } else {
+                        printf("failed\n");
+                        this->mutex.give();
+                        continue;
+                    }
+                    uint8_t* data_send = pack.cmd->returned_data.data();
                     // slightly concerning about the not returning data, but we can still return the start of the vector
                     // this basically works as a mutex
                     // so ig its fine
-                    msg_queue->send(&data_send);
+                    printf("sending data\n");
+                    for(size_t i = 0; i < pack.cmd->return_data_len; i++) {
+                        msg_queue->send(&data_send[i]);
+                    }
 
                     msg_queue.reset(); // this reset release the shared pointer
 
 //                    printf("%p\n", &cmd);
-//                    printf("%.*s\n", cmd->returnedDataLen, cmd->returnedData);
+//                    printf("%.*s\n", pack.cmd->return_data_len, pack.cmd->returned_data.data());
                     this->cmd_queue.pop_front();
                 }
                 mutex.give();
@@ -81,19 +95,21 @@ namespace cyborg {
         }, TASK_PRIORITY_MIN + 2); // same as lvgl task
     }
 
-    void Cyborg::push_command(const cyborg::Cyborg::Pack &cmd) {
+    void Cyborg::push_command(cyborg::Cyborg::Pack cmd) {
         mutex.take();
-//        printf("%p\n", &cmd);
+//        printf("%p\n", &cmd.);
+
         this->cmd_queue.push_back(cmd);
+//        printf("pushed\n");
         mutex.give();
     }
 
-    void Cyborg::add_command(Command_t cmd_config, std::shared_ptr<rtos::Queue<uint8_t*>> q) {
+    void Cyborg::add_command(Command_t cmd_config, std::shared_ptr<rtos::Queue<uint8_t>> q) {
         auto command = std::make_shared<Command_t>(cmd_config);
         this->push_command({command, q});
     }
 
-    void Cyborg::add_command(commands::Cmd_id cmd_id, std::shared_ptr<rtos::Queue<uint8_t*>> q) {
+    void Cyborg::add_command(commands::Cmd_id cmd_id, std::shared_ptr<rtos::Queue<uint8_t>> q) {
         auto command = std::make_shared<Command_t>(commands::commands_map.at(cmd_id));
         this->push_command({command, q}); // copy into struct and move into queue
     }

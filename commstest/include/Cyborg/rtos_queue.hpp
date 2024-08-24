@@ -9,10 +9,11 @@ concept copyable = std::copyable<T>;
 namespace rtos {
     template<copyable T>
     class Queue {
+    private:
         pros::c::queue_t queue;
-
+        size_t length;
     public:
-        explicit Queue<T>(uint32_t length) : queue(pros::c::queue_create(length, sizeof(T))) {};
+        explicit Queue<T>(uint32_t length) : queue(pros::c::queue_create(length, sizeof(T))), length(length) {};
 
         Queue() = delete;
 
@@ -58,6 +59,10 @@ namespace rtos {
 
         void reset() {
             pros::c::queue_reset(queue);
+        }
+
+        size_t get_length() const {
+            return length;
         }
 
     };

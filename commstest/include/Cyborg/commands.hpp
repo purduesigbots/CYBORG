@@ -19,7 +19,7 @@ namespace commands {
 
 
     static std::unordered_map<Cmd_id, Command_t> commands_map = {
-            {Cmd_id::TEST, Command_t(Cmd_id::TEST, "HELLO", 2)},
+            {Cmd_id::TEST, Command_t(Cmd_id::TEST, "HELLO", 3)},
             {Cmd_id::TEST, Command_t(Cmd_id::ODOM_CALIBRATE, FEED_IN_AFTERWARDS 5)}
     };
 }

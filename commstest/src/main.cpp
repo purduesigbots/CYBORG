@@ -29,14 +29,11 @@ void on_center_button() {
  * All other competition modes are blocked by initialize; it is recommended
  * to keep execution time for this mode under a few seconds.
  */
-
+cyborg::Cyborg board(21);
 
 void initialize() {
-    pros::lcd::initialize();
-    pros::lcd::set_text(1, "Hello PROS User!");
-
-    pros::lcd::register_btn1_cb(on_center_button);
-    pros::lcd::clear_line(1);
+    pros::delay(300);
+    board.task();
 }
 
 
@@ -84,16 +81,24 @@ void autonomous() {}
  * operator control task will be stopped. Re-enabling the robot will restart the
  * task, not resume it from where it left off.
  */
-cyborg::Cyborg board(21);
+
 
 void task() {
-    auto msg_q = std::make_shared<rtos::Queue<uint8_t*>>(1);
+    auto msg_q = std::make_shared<rtos::Queue<uint8_t>>(2);
+//    board.add_command(commands::Cmd_id::TEST, msg_q);
     pros::Task([msg_q] {
                    while (true) {
                        board.add_command(commands::Cmd_id::TEST, msg_q);
-                       auto* buffer = (uint8_t*)malloc(3 * sizeof (uint8_t));
-                       msg_q->receive(&buffer);
-                       printf("%s", buffer);
+                       printf("command send\n");
+                       std::array<uint8_t, 2> buffer{};
+                       printf("waiting\n");
+                       for (size_t i = 0; i < 2; i++) {
+                           msg_q->receive(&buffer[i]);
+                       }
+
+                       printf("received\n");
+                       printf("%.*s\n", msg_q->get_length() * sizeof(char), buffer.data());
+                       pros::delay(1);
                    }
                }
     );
@@ -104,6 +109,7 @@ void opcontrol() {
 
     printf("op\n");
     pros::delay(10);
+    task();
     while (true) {
 //        printf("working");
 //        printf("%s", TEST_CMD.returnedData);
