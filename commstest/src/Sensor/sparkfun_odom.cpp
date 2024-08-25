@@ -16,7 +16,7 @@ void Sparkfun_odom::calibrate() {
 void Sparkfun_odom::task() {
     pros::Task([this] {
         while (true) {
-            printf("loop\n");
+//            printf("loop\n");
             this->m.take();
 
             this->request_pos_vel_acc();

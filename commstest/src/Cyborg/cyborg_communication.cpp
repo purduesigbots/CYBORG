@@ -33,24 +33,24 @@ namespace cyborg {
         uint8_t ACK;
         serial->read(&ACK, sizeof ACK);
         if (!this->check_ACK(ACK)) {
-            printf("ACK check not passed\n");
+//            printf("ACK check not passed\n");
             return -1;
         }
-        printf("ACK check passed\n");
+//        printf("ACK check passed\n");
 
         if (cmd->data_len > 0) {
-            printf("Sending..\n");
+//            printf("Sending..\n");
 
             serial->write(cmd->data_to_send.data(), cmd->data_len);
         }
 
-        printf("after write\n");
+//        printf("after write\n");
         printf("%d\n", cmd->return_data_len);
         if (cmd->return_data_len > 0) {
             while (serial->get_read_avail() < cmd->return_data_len) {
                 pros::delay(0);
             }
-            printf("GOT it\n");
+//            printf("GOT it\n");
             serial->read(cmd->returned_data.data(), cmd->return_data_len);
 
 //            printf("%.*s\n", cmd->return_data_len, cmd->returned_data.data());
@@ -65,15 +65,15 @@ namespace cyborg {
             while (true) {
                 this->mutex.take();
                 if (!this->cmd_queue.empty()) {
-                    printf("running command\n");
+//                    printf("running command\n");
                     auto pack = this->cmd_queue.front();
                     auto msg_queue = pack.q;
-                    printf("ready to enter process\n");
+//                    printf("ready to enter process\n");
                     int validate = this->run_command(pack);
                     if (validate == 1) {
-                        printf("success\n");
+//                        printf("success\n");
                     } else {
-                        printf("failed\n");
+//                        printf("failed\n");
                         this->mutex.give();
                         pros::delay(0);
                         continue;
@@ -82,7 +82,7 @@ namespace cyborg {
                     // slightly concerning about not returning data, but we can still return the start of the vector
                     // this basically works as a mutex
                     // so ig its fine
-                    printf("sending data\n");
+//                    printf("sending data\n");
                     for(size_t i = 0; i < pack.cmd->return_data_len; i++) {
                         msg_queue->send(&data_send[i]);
                     }
@@ -114,7 +114,7 @@ namespace cyborg {
 
     void Cyborg::add_command(commands::Cmd_id cmd_id, std::shared_ptr<rtos::Queue<uint8_t>> q) {
         auto command = std::make_shared<Command_t>(commands::commands_map.at(cmd_id));
-        printf("added command\n");
+//        printf("added command\n");
         this->push_command({std::move(command), std::move(q)}); // copy into struct and move into queue
     }
 
