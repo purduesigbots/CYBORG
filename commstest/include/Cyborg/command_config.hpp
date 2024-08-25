@@ -3,7 +3,7 @@
 //#include "CyborgCommunication.hpp"
 #include <shared_mutex>
 #include <vector>
-#include "array"
+#include <array>
 #include "cyborg_communication.hpp"
 
 #define MAKE_CMD(x) (static_cast<uint8_t>(x))
@@ -27,7 +27,7 @@ namespace command_config {
     public:
 
         explicit Command_t(commands::Cmd_id id, size_t return_len = 0)
-                : cmd_id(MAKE_CMD(id)), data_len(0), return_data_len(return_len - 1) {
+                : cmd_id(MAKE_CMD(id)), data_len(0), return_data_len(return_len) {
             if (return_len > 0) {
                 this->returned_data.resize(return_data_len);
             }
@@ -35,7 +35,7 @@ namespace command_config {
 
         template<size_t send_len>
         constexpr explicit Command_t(commands::Cmd_id id, const char (&data)[send_len], size_t return_len = 0)
-                : cmd_id(MAKE_CMD(id)), data_len(send_len - 1), return_data_len(return_len - 1) {
+                : cmd_id(MAKE_CMD(id)), data_len(send_len - 1), return_data_len(return_len) {
             this->data_to_send.resize(this->data_len);
             std::copy_n(data, this->data_len, this->data_to_send.begin());
             if (return_len > 0) {
@@ -54,8 +54,8 @@ namespace command_config {
         template<size_t send_len>
         void set_send_data(const char (&data)[send_len]) {
             this->data_len = send_len - 1;
-            this->data_to_send.resize(send_len);
-            std::copy(data, data + send_len, this->data_to_send.begin());
+            this->data_to_send.resize(this->data_len);
+            std::copy_n(data, this->data_len, this->data_to_send.begin());
         }
 
         std::vector<uint8_t> get_returned_data() {

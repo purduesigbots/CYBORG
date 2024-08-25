@@ -5,6 +5,7 @@
 #include "Cyborg/commands.hpp"
 #include "pros/serial.h"
 #include <cstring>
+#include "sensor/sparkfun_odom.hpp"
 
 
 /**
@@ -29,11 +30,18 @@ void on_center_button() {
  * All other competition modes are blocked by initialize; it is recommended
  * to keep execution time for this mode under a few seconds.
  */
-cyborg::Cyborg board(21);
+auto board = std::make_shared<cyborg::Cyborg>(21);
+auto odom = std::make_shared<Sparkfun_odom>(board);
 
 void initialize() {
-    pros::delay(300);
-    board.task();
+    pros::lcd::initialize();
+    pros::delay(500);
+    board->task();
+    pros::delay(500);
+//    for(int i = 0; i < 3; i++) {
+    odom->calibrate();
+//        pros::delay(200);
+//    }
 }
 
 
@@ -83,34 +91,17 @@ void autonomous() {}
  */
 
 
-void task() {
-    auto msg_q = std::make_shared<rtos::Queue<uint8_t>>(2);
-//    board.add_command(commands::Cmd_id::TEST, msg_q);
-    pros::Task([msg_q] {
-                   while (true) {
-                       board.add_command(commands::Cmd_id::TEST, msg_q);
-                       printf("command send\n");
-                       std::array<uint8_t, 2> buffer{};
-                       printf("waiting\n");
-                       for (size_t i = 0; i < msg_q->get_length(); i++) {
-                           msg_q->receive(&buffer[i]);
-                       }
-
-                       printf("received\n");
-                       printf("%.*s\n", msg_q->get_length() * sizeof(char), buffer.data());
-                       pros::delay(1);
-                   }
-               }
-    );
-}
 
 
 void opcontrol() {
 
     printf("op\n");
-    pros::delay(10);
-    task();
+    pros::delay(100);
+    odom->task();
     while (true) {
+        auto data = odom->get_pos();
+
+
 //        printf("working");
 //        printf("%s", TEST_CMD.returnedData);
 //        uint8_t s = START_CHAR;

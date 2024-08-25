@@ -1,5 +1,6 @@
 // pins 0/1 are UART with V5 Brain
 #pragma once
+
 #define BRAIN_SERIAL Serial1
 
 // pins 2-6 & 9 are encoder pins A/B
@@ -38,9 +39,10 @@
 
 
 // pins 16-17 are SCL/SDA for the IMU
-#define IMU_SCL 16
-#define IMU_SDA 17
-#define IMU_COMMS Wire1
+#define I2C_SCL 16
+#define I2C_SDA 17
+#define I2C_COMMS Wire1
+
 
 // led pins on 13 and 22
 #define LED_1 13

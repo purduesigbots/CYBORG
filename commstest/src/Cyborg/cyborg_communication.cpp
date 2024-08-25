@@ -15,7 +15,7 @@ namespace cyborg {
         return ack == ACK_CODE;
     }
 
-    int Cyborg::run_command(Pack pack) { //not async
+    int Cyborg::run_command(const Pack& pack) { //not async
 //        serial->flush();
         auto cmd = pack.cmd;
         serial->write(&cmd->start, sizeof cmd->start);
@@ -33,23 +33,24 @@ namespace cyborg {
         uint8_t ACK;
         serial->read(&ACK, sizeof ACK);
         if (!this->check_ACK(ACK)) {
-//            printf("ACK check not passed\n");
+            printf("ACK check not passed\n");
             return -1;
         }
-//        printf("ACK check passed\n");
+        printf("ACK check passed\n");
 
         if (cmd->data_len > 0) {
-//            printf("Sending..\n");
+            printf("Sending..\n");
 
             serial->write(cmd->data_to_send.data(), cmd->data_len);
         }
 
-//        printf("after write\n");
+        printf("after write\n");
+        printf("%d\n", cmd->return_data_len);
         if (cmd->return_data_len > 0) {
             while (serial->get_read_avail() < cmd->return_data_len) {
                 pros::delay(0);
             }
-//            printf("GOT it\n");
+            printf("GOT it\n");
             serial->read(cmd->returned_data.data(), cmd->return_data_len);
 
 //            printf("%.*s\n", cmd->return_data_len, cmd->returned_data.data());
@@ -64,8 +65,10 @@ namespace cyborg {
             while (true) {
                 this->mutex.take();
                 if (!this->cmd_queue.empty()) {
+                    printf("running command\n");
                     auto pack = this->cmd_queue.front();
                     auto msg_queue = pack.q;
+                    printf("ready to enter process\n");
                     int validate = this->run_command(pack);
                     if (validate == 1) {
                         printf("success\n");
@@ -76,7 +79,7 @@ namespace cyborg {
                         continue;
                     }
                     uint8_t* data_send = pack.cmd->returned_data.data();
-                    // slightly concerning about the not returning data, but we can still return the start of the vector
+                    // slightly concerning about not returning data, but we can still return the start of the vector
                     // this basically works as a mutex
                     // so ig its fine
                     printf("sending data\n");
@@ -96,23 +99,23 @@ namespace cyborg {
         }, TASK_PRIORITY_MIN + 2); // same as lvgl task
     }
 
-    void Cyborg::push_command(cyborg::Cyborg::Pack cmd) {
+    void Cyborg::push_command(const cyborg::Cyborg::Pack& cmd) {
         mutex.take();
 //        printf("%p\n", &cmd.);
-
         this->cmd_queue.push_back(cmd);
 //        printf("pushed\n");
         mutex.give();
     }
 
-    void Cyborg::add_command(Command_t cmd_config, std::shared_ptr<rtos::Queue<uint8_t>> q) {
+    void Cyborg::add_command(const Command_t& cmd_config, std::shared_ptr<rtos::Queue<uint8_t>> q) {
         auto command = std::make_shared<Command_t>(cmd_config);
-        this->push_command({command, q});
+        this->push_command({std::move(command), std::move(q)});
     }
 
     void Cyborg::add_command(commands::Cmd_id cmd_id, std::shared_ptr<rtos::Queue<uint8_t>> q) {
         auto command = std::make_shared<Command_t>(commands::commands_map.at(cmd_id));
-        this->push_command({command, q}); // copy into struct and move into queue
+        printf("added command\n");
+        this->push_command({std::move(command), std::move(q)}); // copy into struct and move into queue
     }
 
     void Cyborg::send(uint8_t *c) {

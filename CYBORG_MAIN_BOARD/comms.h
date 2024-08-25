@@ -2,6 +2,10 @@
 #include <Arduino.h>
 #include "pindefinitions.h"
 #include "odommodule.h"
+#include "sparkfun_odom.hpp"
+#include <SparkFun_Qwiic_OTOS_Arduino_Library.h>
+#include <sfeQwiicOtos.h>
+
 #define START_CHAR 0x41
 #define MAX_DATA_LEN 16
 #define ACK_CODE 0x01
@@ -89,7 +93,6 @@ void odomGetPosCallback(uint8_t* data, int datalen) {
 void odomSetPoseCallback(uint8_t* dataIn, int datalen) {
   char data[4];
   //x
-  float floats[3];
   memcpy(data, dataIn, 4);
   char updateX[8] = "ACTX";
   Stract(updateX, data, 4);
@@ -119,14 +122,40 @@ void odomSetPoseCallback(uint8_t* dataIn, int datalen) {
   ODOM_SERIAL.flush();
   delay(10);
 
-} 
+}
 
 
-#define COMMANDS_LEN 4
+extern QwiicOTOS sparkfun_odom;
+
+void sparkfun_calibrate_callback(uint8_t* dataIn, int datalen) {
+  // Serial.println("imu calibrade cmd get");
+  calibrate_sparkfun_imu();
+}
+
+void sparkfun_get_datas_callback(uint8_t* dataIn, int datalen) {
+  // Serial.println("get data cmd get");
+  char buf[36];
+  Serial.printf("%f, %f, %f\n", pos.x, pos.y, pos.h);
+  float pos_arr[3] = {pos.x, pos.y, pos.h};
+  float vel_arr[3] = {vel.x, vel.y, vel.h};
+  float acc_arr[3] = {acc.x, acc.y, acc.h};
+
+  memcpy(buf, &pos_arr, 12);//12
+  memcpy(buf + 12, &vel_arr, 12);//24
+  memcpy(buf + 24, &acc_arr, 12);//36
+
+  setMode(MODE_TRANSMIT);
+  BRAIN_SERIAL.write(buf, 36);
+  BRAIN_SERIAL.flush();
+  // Serial.println("get data cmd flushed");
+}
+
+
+#define COMMANDS_LEN 6
 HandshakeProtocol_s_t commands[COMMANDS_LEN] = {
   { // test command
-    0x99, 
-    &callbacktest, 
+    0x99,
+    &callbacktest,
     5
   },
   { // odom reset
@@ -143,6 +172,16 @@ HandshakeProtocol_s_t commands[COMMANDS_LEN] = {
     0x11,
     &odomSetPoseCallback,
     12
+  },
+  {
+    0x20,
+    &sparkfun_calibrate_callback,
+    0
+  },
+  {
+    0x21,
+    &sparkfun_get_datas_callback,
+    0
   }
 };
 
@@ -173,7 +212,7 @@ void updatereadmessage() {
   //Serial.println(rxstate);
   char cchar;
   if(rxstate==3 && handshake != NULL && handshake->datalen==0) {
-    
+
   } else if(BRAIN_SERIAL.available() <= 0) {
     //Serial.println("h");
     return;

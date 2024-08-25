@@ -31,7 +31,7 @@ namespace cyborg {
 
         void add_command(commands::Cmd_id cmd_id, std::shared_ptr<rtos::Queue<uint8_t>> q);
 
-        void add_command(Command_t cmd_config, std::shared_ptr<rtos::Queue<uint8_t>>);
+        void add_command(const Command_t& cmd_config, std::shared_ptr<rtos::Queue<uint8_t>>);
 
     private:
 
@@ -41,9 +41,9 @@ namespace cyborg {
 
         inline bool check_ACK(uint8_t ack) const;
 
-        void push_command(Pack pack);
+        void push_command(const Pack& pack);
 
-        int run_command(Pack pack);
+        int run_command(const Pack& pack);
 
     };
 
