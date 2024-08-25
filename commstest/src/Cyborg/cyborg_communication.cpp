@@ -11,7 +11,7 @@ namespace cyborg {
         return ack == ACK_CODE;
     }
 
-    int Cyborg::run_command(const Pack& pack) { //not async
+    int Cyborg::run_command(const Pack &pack) { //not async
 //        serial->flush();
         auto cmd = pack.cmd;
         serial->write(&cmd->start, sizeof cmd->start);
@@ -41,7 +41,7 @@ namespace cyborg {
         }
 
 //        printf("after write\n");
-        printf("%d\n", cmd->return_data_len);
+//        printf("%d\n", cmd->return_data_len);
         if (cmd->return_data_len > 0) {
             while (serial->get_read_avail() < cmd->return_data_len) {
                 pros::delay(0);
@@ -74,12 +74,12 @@ namespace cyborg {
                         pros::delay(0);
                         continue;
                     }
-                    uint8_t* data_send = pack.cmd->returned_data.data();
+                    uint8_t *data_send = pack.cmd->returned_data.data();
                     // slightly concerning about not returning data, but we can still return the start of the vector
                     // this basically works as a mutex
                     // so ig its fine
 //                    printf("sending data\n");
-                    for(size_t i = 0; i < pack.cmd->return_data_len; i++) {
+                    for (size_t i = 0; i < pack.cmd->return_data_len; i++) {
                         msg_queue->send(&data_send[i]);
                     }
 
@@ -95,7 +95,7 @@ namespace cyborg {
         }, TASK_PRIORITY_MIN + 2); // same as lvgl task
     }
 
-    void Cyborg::push_command(const cyborg::Cyborg::Pack& cmd) {
+    void Cyborg::push_command(const cyborg::Cyborg::Pack &cmd) {
         mutex.take();
 //        printf("%p\n", &cmd.);
         this->cmd_queue.push_back(cmd);
@@ -103,7 +103,7 @@ namespace cyborg {
         mutex.give();
     }
 
-    void Cyborg::add_command(const Command_t& cmd_config, std::shared_ptr<rtos::Queue<uint8_t>> q) {
+    void Cyborg::add_command(const Command_t &cmd_config, std::shared_ptr<rtos::Queue<uint8_t>> q) {
         auto command = std::make_shared<Command_t>(cmd_config);
         this->push_command({std::move(command), std::move(q)});
     }

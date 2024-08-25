@@ -100,7 +100,7 @@ void opcontrol() {
     odom->task();
     while (true) {
         auto data = odom->get_pos();
-
+        pros::lcd::print(0, "x: %.2f, y: %.2f, h: %.2f\n", data.x, data.y, data.theta);
 
 //        printf("working");
 //        printf("%s", TEST_CMD.returnedData);

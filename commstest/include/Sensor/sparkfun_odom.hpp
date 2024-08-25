@@ -15,12 +15,19 @@ struct Pose {
     std::optional<double> theta = std::nullopt;
 };
 
+struct AtomicPose_f {
+    float x;
+    float y;
+    float theta;
+};
+
+
 struct AtomicPose {
     std::atomic<double> x;
     std::atomic<double> y;
     std::atomic<double> theta;
 
-    void operator=(const Pose& pose) {
+    void operator=(const Pose &pose) {
         x = pose.x;
         y = pose.y;
         if (pose.theta.has_value()) {
@@ -30,7 +37,13 @@ struct AtomicPose {
         }
     }
 
-    void operator=(const AtomicPose& pose) {
+    void operator=(const AtomicPose_f &pose) {
+        x = static_cast<double>(pose.x);
+        y = static_cast<double>(pose.y);
+        theta = static_cast<double>(pose.theta);
+    }
+
+    void operator=(const AtomicPose &pose) {
         x = pose.x.load();
         y = pose.y.load();
         theta = pose.theta.load();
