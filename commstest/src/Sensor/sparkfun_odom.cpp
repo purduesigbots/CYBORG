@@ -41,7 +41,7 @@ void Sparkfun_odom::update() {
     memcpy(&x, this->data_buffer.data(), 4);
     memcpy(&y, this->data_buffer.data() + 4, 4);
     memcpy(&theta, this->data_buffer.data() + 8, 4);
-    this->pos = AtomicPose{(double )x, (double)y, (double)theta};
+    this->pos = AtomicPose{x, y, theta};
 
     memcpy(&x, this->data_buffer.data() + 12, 4);
     memcpy(&y, this->data_buffer.data() + 16, 4);

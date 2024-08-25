@@ -1,7 +1,3 @@
-//
-// Created by Rocky Chen on 2024/3/6.
-//
-
 #include "Cyborg/cyborg_communication.hpp"
 
 namespace cyborg {

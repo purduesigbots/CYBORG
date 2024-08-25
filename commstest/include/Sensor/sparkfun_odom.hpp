@@ -6,6 +6,7 @@
 #include "Cyborg/command_config.hpp"
 #include "Cyborg/rtos_queue.hpp"
 #include "pros/rtos.hpp"
+#include "Cyborg/helper.hpp"
 
 struct AtomicPose;
 struct Pose {

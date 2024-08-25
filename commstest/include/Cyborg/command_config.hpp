@@ -11,17 +11,17 @@
 
 #define ACK_CODE 0x01
 
+
+//forward declaration
 namespace cyborg {
     class Cyborg;
 };
-
 
 namespace commands {
     enum class Cmd_id;
 };
 
 namespace command_config {
-
 
     class Command_t {
     public:
@@ -68,6 +68,7 @@ namespace command_config {
 
     private:
         friend class cyborg::Cyborg;
+
         uint8_t start = START_CHAR;
         uint8_t cmd_id;
         uint8_t data_len;
