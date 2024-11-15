@@ -19,4 +19,6 @@ void sparkfun_update() {
 void calibrate_sparkfun_imu() {
   sparkfun_odom.calibrateImu();
   sparkfun_odom.resetTracking();
+  // sparlfun_odom.setLinearScalar(1);
+  // sparlfun_odom.setAngularScalar(1);
 }

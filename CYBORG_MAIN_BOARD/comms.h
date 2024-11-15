@@ -50,7 +50,8 @@ void Stract(char dest[], char src[], int len) {
 void completeSend() {
 
   while(Serial.availableForWrite() < 1536) {
-    delayNanoseconds(30);
+    // delayNanoseconds(30);
+    delayMicroseconds(1);
   }
 }
 
@@ -61,69 +62,6 @@ void callbacktest(uint8_t* data, int datalen) {
       BRAIN_SERIAL.write("hi");
       BRAIN_SERIAL.flush();
 }
-
-
-void odomResetCallback(uint8_t* data, int datalen) {
-  pos_x = 0;
-  pos_y = 0;
-  zangle = 0;
-  xangle = 0;
-  yangle = 0;
-  w_z = 0;
-  ODOM_SERIAL.write("ACT0");
-  ODOM_SERIAL.flush();
-}
-
-void odomGetPosCallback(uint8_t* data, int datalen) {
-// we need x/y/heading
-  uint8_t buf[12];
-  // store pos_x in buf
-  memcpy(buf, &pos_x, 4);
-  // store pos_y in buf
-  memcpy(buf+4, &pos_y, 4);
-  // store zangle in buf
-  memcpy(buf+8, &zangle, 4);
-
-  setMode(MODE_TRANSMIT);
-  BRAIN_SERIAL.write(buf, 12);
-  BRAIN_SERIAL.flush();
-}
-
-
-void odomSetPoseCallback(uint8_t* dataIn, int datalen) {
-  char data[4];
-  //x
-  memcpy(data, dataIn, 4);
-  char updateX[8] = "ACTX";
-  Stract(updateX, data, 4);
-  for(int i = 0; i < 8; i++) {
-    ODOM_SERIAL.write(updateX[i]);
-  }
-  ODOM_SERIAL.flush();
-  delay(10);
-
-  //y
-  memcpy(data, dataIn + 4, 4);
-  char updateY[8] = "ACTY";
-  Stract(updateY, data, 4);
-  for(int i = 0; i < 8; i++) {
-    ODOM_SERIAL.write(updateY[i]);
-  }
-  ODOM_SERIAL.flush();
-  delay(10);
-
-  //theta
-  memcpy(data, dataIn + 8, 4);
-  char updateH[8] = "ACTJ";
-  Stract(updateH, data, 4);
-  for(int i = 0; i < 8; i++) {
-    ODOM_SERIAL.write(updateH[i]);
-  }
-  ODOM_SERIAL.flush();
-  delay(10);
-
-}
-
 
 extern QwiicOTOS sparkfun_odom;
 
@@ -157,21 +95,6 @@ HandshakeProtocol_s_t commands[COMMANDS_LEN] = {
     0x99,
     &callbacktest,
     5
-  },
-  { // odom reset
-    0x02,
-    &odomResetCallback,
-    0
-  },
-  { // odom get pos
-    0x10,
-    &odomGetPosCallback,
-    0
-  },
-  {
-    0x11,
-    &odomSetPoseCallback,
-    12
   },
   {
     0x20,
