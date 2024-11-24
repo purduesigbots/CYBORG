@@ -3,11 +3,15 @@
 #include "comms.h"
 
 #include "odommodule.h"
+#include "sparkfun_odom.hpp"
+
+#include <SparkFun_Qwiic_OTOS_Arduino_Library.h>
+#include <sfeQwiicOtos.h>
 
 // include WIRE for I2C
 #include <Wire.h>
 
-
+inline QwiicOTOS sparkfun_odom;
 
 void setup() {
   // setup brain serial
@@ -34,12 +38,13 @@ void setup() {
   // make a generic UART on pins 20/21
   GEN_UART2.begin(115200);
 
-  IMU_COMMS.begin();
+  I2C_COMMS.begin();
+
+  sparkfun_odom.begin(I2C_COMMS);
+  // calibrate_sparkfun_imu();
 
   pinMode(LED_1, OUTPUT);
   pinMode(LED_2, OUTPUT);
-  
-
 }
 
 char waitReadChar(int timeout=0, float interval=2) {
@@ -54,6 +59,7 @@ void loop() {
 
   updatereadmessage();
   updateodommodule();
+  sparkfun_update();
 //updateodomsensors(); IMPLEMENT LATER
 //updateuart1(); IMPLEMENT LATER
 //updateuart2(); IMPLEMENT LATER
