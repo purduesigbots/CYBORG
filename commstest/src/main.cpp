@@ -129,7 +129,7 @@ void comm_task() {
             }
             pros::delay(0);
         }
-    });
+    }, TASK_PRIORITY_MIN + 2);
 }
 
 struct Pose_f {
