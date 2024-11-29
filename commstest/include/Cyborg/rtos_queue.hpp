@@ -61,7 +61,7 @@ namespace rtos {
             pros::c::queue_reset(queue);
         }
 
-        size_t get_length() const {
+        constexpr size_t get_length() const {
             return length;
         }
 

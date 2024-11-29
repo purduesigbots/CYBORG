@@ -35,9 +35,9 @@ namespace helper {
 
     template <class T, size_t N>
     void get_data(std::shared_ptr<rtos::Queue<T>>q, std::array<T, N> &buffer) {
-      for (size_t i = 0; i < q->get_length(); i++) {
-        q->receive(&buffer[i]);
-      }
+        for (size_t i = 0; i < q->get_length(); i++) {
+            q->receive(&buffer[i]);
+        }
     }
 };
 

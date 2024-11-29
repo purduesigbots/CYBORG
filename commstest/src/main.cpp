@@ -6,6 +6,7 @@
 #include "pros/serial.h"
 #include <cstring>
 #include "sensor/sparkfun_odom.hpp"
+#include <expected>
 
 /**
  * A callback function for LLEMU's center button.
@@ -94,36 +95,56 @@ void comm_task() {
 
         constexpr char END_1 = 0x04;
         constexpr char END_2 = 0x00;
-        char redundant = 0xff;
+        char read_byte = 0xff;
         while (true) {
-            mtx.take();
             while (std::cin.rdbuf()->in_avail() <= 0) {
-                mtx.give();
                 pros::delay(0);
-                mtx.take();
             }
 
-            if (current_state == STARTING_1 || current_state == STARTING_2 || current_state == ENDING_1 ||
-                current_state == ENDING_2) {
-                std::cin.read(&redundant, 1);
-                if (redundant == START_1 && current_state == ENDING_2) {
+
+            if (current_state == ENDING_2 || current_state == STARTING_1 || current_state == DATAS ||
+                current_state == ENDING_1) {
+                std::cin.read(&read_byte, 1);
+                if (read_byte == START_1 && current_state == ENDING_2) {
                     current_state = STARTING_1;
-                } else if (redundant == START_2 && current_state == STARTING_1) {
+                    data_buffer = {0};
+                } else if (read_byte == START_2 && current_state == STARTING_1) {
                     current_state = STARTING_2;
-                } else if (redundant == END_1 && current_state == DATAS) {
+                } else if (read_byte == END_1 && current_state == DATAS) {
                     current_state = ENDING_1;
-                } else if (redundant == END_2 && current_state == ENDING_1) {
+                } else if (read_byte == END_2 && current_state == ENDING_1) {
                     current_state = ENDING_2;
                 } else {
                     current_state = STARTING_1;
                 }
             } else {
                 current_state = DATAS;
-                std::cin.read(data_buffer.data(), 12);
-                for(auto c : data_buffer) {
-                    q->send(&c);
+                for(int i = 0; i < 12; i++) {
+                    if(std::cin.rdbuf()->in_avail() > 0) {
+                        std::cin.read(&data_buffer[i], 1);
+                        q->send(&data_buffer[i]);
+                    }
+                    pros::delay(0);
                 }
             }
+            pros::delay(0);
+        }
+    });
+}
+
+struct Pose_f {
+        float x;
+        float y;
+        float heading;
+} cur_pose = {};
+
+void update() {
+    pros::Task([] {
+        while (true) {
+            mtx.take();
+            std::array<char, 12> buffer = {0};
+            helper::get_data(q, buffer);
+            helper::type_punning<Pose_f>(cur_pose, buffer);
             mtx.give();
             pros::delay(5);
         }
@@ -131,22 +152,16 @@ void comm_task() {
 }
 
 
-auto get_pose() {
-    struct Pose {
-            float x;
-            float y;
-            float heading;
-    } cur_pose = {};
+Pose_f get_pose() {
     mtx.take();
-    std::array<char, 12> buffer = {0};
-    helper::get_data(q, buffer);
-    helper::type_punning<Pose>(cur_pose, buffer);
+    auto pose = cur_pose;
     mtx.give();
-    return cur_pose;
+    return pose;
 }
 
+
 void sparkfun_calibrate() {
-    constexpr char calibrate_cmd = 0x21;
+    constexpr char calibrate_cmd = 0x21; // !
     fputc(calibrate_cmd, stdout);
 }
 
