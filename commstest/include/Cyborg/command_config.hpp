@@ -4,7 +4,9 @@
 #include <shared_mutex>
 #include <vector>
 #include <array>
+#include <algorithm>
 #include "cyborg_communication.hpp"
+
 
 #define MAKE_CMD(x) (static_cast<uint8_t>(x))
 #define START_CHAR 0x41

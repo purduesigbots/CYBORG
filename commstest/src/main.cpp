@@ -1,12 +1,11 @@
 #include "main.h"
-//#include "pros/apix.h"
+// #include "pros/apix.h"
 #include "Cyborg/cyborg_communication.hpp"
 #include "Cyborg/command_config.hpp"
 #include "Cyborg/commands.hpp"
 #include "pros/serial.h"
 #include <cstring>
 #include "sensor/sparkfun_odom.hpp"
-
 
 /**
  * A callback function for LLEMU's center button.
@@ -30,20 +29,13 @@ void on_center_button() {
  * All other competition modes are blocked by initialize; it is recommended
  * to keep execution time for this mode under a few seconds.
  */
-auto board = std::make_shared<cyborg::Cyborg>(21);
-auto odom = std::make_shared<Sparkfun_odom>(board);
+// auto board = std::make_shared<cyborg::Cyborg>(14);
+// auto odom = std::make_shared<Sparkfun_odom>(board);
+pros::Serial serial(1, 115200);
 
 void initialize() {
     pros::lcd::initialize();
-    pros::delay(500);
-    board->task();
-    pros::delay(500);
-//    for(int i = 0; i < 3; i++) {
-    odom->calibrate();
-//        pros::delay(200);
-//    }
 }
-
 
 /**
  * Runs while the robot is in the disabled state of Field Management System or
@@ -90,22 +82,79 @@ void autonomous() {}
  * task, not resume it from where it left off.
  */
 
+auto q = std::make_shared<rtos::Queue<char>>(12);
+pros::Mutex mtx;
+void comm_task() {
+    enum State { STARTING_1, STARTING_2, DATAS, ENDING_1, ENDING_2 } current_state = STARTING_1;
+
+    pros::Task([&current_state] {
+        std::array<char, 12> data_buffer = {0};
+        constexpr char START_1 = 0x0a;
+        constexpr char START_2 = 0x05;
+
+        constexpr char END_1 = 0x04;
+        constexpr char END_2 = 0x00;
+        char redundant = 0xff;
+        while (true) {
+            mtx.take();
+            while (std::cin.rdbuf()->in_avail() <= 0) {
+                mtx.give();
+                pros::delay(0);
+                mtx.take();
+            }
+
+            if (current_state == STARTING_1 || current_state == STARTING_2 || current_state == ENDING_1 ||
+                current_state == ENDING_2) {
+                std::cin.read(&redundant, 1);
+                if (redundant == START_1 && current_state == ENDING_2) {
+                    current_state = STARTING_1;
+                } else if (redundant == START_2 && current_state == STARTING_1) {
+                    current_state = STARTING_2;
+                } else if (redundant == END_1 && current_state == DATAS) {
+                    current_state = ENDING_1;
+                } else if (redundant == END_2 && current_state == ENDING_1) {
+                    current_state = ENDING_2;
+                } else {
+                    current_state = STARTING_1;
+                }
+            } else {
+                current_state = DATAS;
+                std::cin.read(data_buffer.data(), 12);
+                for(auto c : data_buffer) {
+                    q->send(&c);
+                }
+            }
+            mtx.give();
+            pros::delay(5);
+        }
+    });
+}
+
+
+auto get_pose() {
+    struct Pose {
+            float x;
+            float y;
+            float heading;
+    } cur_pose = {};
+    mtx.take();
+    std::array<char, 12> buffer = {0};
+    helper::get_data(q, buffer);
+    helper::type_punning<Pose>(cur_pose, buffer);
+    mtx.give();
+    return cur_pose;
+}
+
+void sparkfun_calibrate() {
+    constexpr char calibrate_cmd = 0x21;
+    fputc(calibrate_cmd, stdout);
+}
 
 
 
 void opcontrol() {
-
     printf("op\n");
     pros::delay(100);
-    odom->task();
-    while (true) {
-        auto data = odom->get_pos();
-        pros::lcd::print(0, "x: %.2f, y: %.2f, h: %.2f\n", data.x, data.y, data.theta);
-
-//        printf("working");
-//        printf("%s", TEST_CMD.returnedData);
-//        uint8_t s = START_CHAR;
-//        cyborg1.send(&s);
-        pros::delay(100);
-    }
+    comm_task();
+    while (true) { pros::delay(50); }
 }

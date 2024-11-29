@@ -14,8 +14,8 @@ namespace helper {
     constexpr size_t number_of_parameters = sizeof...(Ts);
 
 
-    template<class...Ts, size_t N>
-    constexpr void type_punning(Ts &... args, const std::array<uint8_t, N> &buffer) {
+    template<class...Ts, class T, size_t N>
+    constexpr void type_punning(Ts &... args, const std::array<T, N> &buffer) {
         static_assert(total_size_in_bytes<Ts...> == N,
                       "The total bytes size of args must be equal to the size of the buffer");
 
@@ -31,6 +31,13 @@ namespace helper {
                 offset += sizeof(packedArgs);
             }(), ...);
         }, param_pack);
+    }
+
+    template <class T, size_t N>
+    void get_data(std::shared_ptr<rtos::Queue<T>>q, std::array<T, N> &buffer) {
+      for (size_t i = 0; i < q->get_length(); i++) {
+        q->receive(&buffer[i]);
+      }
     }
 };
 
